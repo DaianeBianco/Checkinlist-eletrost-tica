@@ -9,6 +9,14 @@ App para celular (abre no navegador) para a vistoria de eletricidade estática p
 - Resultado geral: nota média, % Bom / Regular / Ruim, % com desvio
 - Relatório em PDF no padrão Thunder
 
+## Uso sem internet (offline)
+
+- Abra o app **uma vez com internet** e toque em “Instalar app” / “Adicionar à tela inicial”. A partir daí ele abre e funciona sem sinal (Service Worker `sw.js` + `manifest.json`).
+- Sem sinal: preencher, tirar fotos, finalizar equipamentos e **Baixar/Compartilhar PDF** (com todas as fotos) funcionam no celular. As bibliotecas de PDF e ZIP ficam dentro do app (`lib/`), sem depender do cdnjs.
+- “Finalizar e enviar” sem sinal deixa a vistoria **na fila** (“Aguardando sinal”). Quando a internet volta, o app envia sozinho o PDF, as fotos, `dados.json` (respostas e desvios) e `resumo.json` (resultado), e dispara o e-mail.
+- Se uma vistoria já enviada for alterada depois, ela volta para a fila e a cópia na nuvem é **substituída** na mesma pasta (e um novo e-mail é enviado).
+- O microfone do app usa o reconhecimento de voz do Chrome, que no Android só funciona com internet. Sem sinal, tocar no 🎤 abre o teclado no campo para **digitar** (no item, abre a caixa de evidência; status, condição e nota são marcados nos botões).
+
 ## Onde ficam os dados
 
 | O quê | Onde |

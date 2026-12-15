@@ -8,6 +8,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>Thunder · Checklist Eletricidade Estática</title>
 <link rel="icon" href="logo.png">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -231,6 +233,7 @@ canvas#sig{width:100%;height:160px;border:1px dashed #8C8C8C;border-radius:10px;
     <button type="button" class="btn" id="bShare" style="min-height:50px">Compartilhar PDF</button>
     <button type="button" class="btn" id="bZip" style="min-height:50px">Baixar fotos (.zip)</button>
   </div>
+  <p class="hint" style="text-align:center;margin:-12px 0 20px"><b>Sem internet?</b> “Baixar PDF” gera o relatório completo, com todas as fotos, e salva na pasta Downloads do celular. Depois, com sinal, toque em “Finalizar e enviar” para guardar na nuvem.</p>
 </div></div>
 
 <!-- NAV e sobreposições -->
@@ -277,8 +280,8 @@ nav button em{position:absolute;top:5px;left:calc(50% + 4px);background:var(--am
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="mdT"><div class="bx"><h3 id="mdT"></h3><div class="tx" id="mdX"></div><div class="bt"><button type="button" class="btn a" id="mdOk"></button><button type="button" class="btn" id="mdNo"></button></div></div></div>
 <div id="rel" role="dialog" aria-label="Relatórios enviados"><div class="hdr"><h2>Relatórios enviados</h2><button type="button" id="relX">Fechar</button></div><div class="wrap" id="relL"></div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/jspdf.plugin.autotable.min.js"></script>
 <script src="vendor.js"></script>
 <script>
 {
@@ -325,7 +328,7 @@ const nova=()=>({id:uid(),v:2,upd:Date.now(),geral:{num:"",data:hoje(),hora:agor
 function migra(o){if(o.v===2)return o;const I=o.ident||{};return{id:o.id,v:2,upd:o.upd,geral:{num:I.num||"",data:I.data||hoje(),hora:I.hora||"",setor:I.setor||"",insp:I.insp||"",apr:I.apr||""},eq:[{id:uid(),tag:I.tag||"",equip:I.equip||"",prod:I.prod||"",area:I.area||"",foto:o.foto||null,itens:o.itens||{},desvA:o.desvA||{},desv:o.desv||[],obs:o.obs||""}],concl:o.concl||"",fund:o.fund||"",fin:o.fin||{},sig:o.sig||"",envio:o.envio}}
 let cur=null,todas=[],aba="home",ei=0,filt="todos",salvT;
 const E=()=>cur.eq[ei];
-function salvar(){if(!cur)return;cur.upd=Date.now();clearTimeout(salvT);salvT=setTimeout(()=>dbPut(cur).catch(()=>toast("Não foi possível salvar: memória do aparelho cheia?")),350)}
+function salvar(){if(!cur)return;cur.upd=Date.now();if(cur.envio||cur.pend)cur.pend=cur.pend||Date.now();clearTimeout(salvT);salvT=setTimeout(()=>dbPut(cur).catch(()=>toast("Não foi possível salvar: memória do aparelho cheia?")),350)}
 const it=(e,n)=>e.itens[n]??={s:"",ev:"",cd:"",nota:null,f:[]};
 const getK=k=>k.split(".").reduce((o,p)=>o?.[p],cur);
 function setK(k,v){const p=k.split(".");let o=cur;p.slice(0,-1).forEach(x=>{o[x]??={};o=o[x]});o[p.at(-1)]=v}
@@ -343,18 +346,19 @@ document.addEventListener("input",e=>{const k=e.target.dataset?.k;if(k&&cur){set
 
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null,ouvCb=null,ouvFinal="";
+function dicaTeclado(t){toast(t||"Sem internet: digite no campo.")}
 function ouvir(cb,rot){if(!SR){toast("Este navegador não reconhece fala. Use o microfone do teclado do celular.");return}
 try{rec?.abort()}catch(_){}
 rec=new SR();rec.lang="pt-BR";rec.interimResults=true;rec.continuous=true;ouvCb=cb;ouvFinal="";
 $("#ouvTx").textContent="";$("#ouvLbl").textContent=rot||"Ouvindo… fale normalmente";$("#ouvir").classList.add("on");
 rec.onresult=e=>{let fin="",tmp="";for(let i=0;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript+" ";else tmp+=r[0].transcript}ouvFinal=fin.trim();$("#ouvTx").textContent=(fin+tmp).trim()};
-rec.onerror=e=>{if(e.error==="not-allowed")toast("Permita o uso do microfone para este site.");else if(e.error!=="aborted"&&e.error!=="no-speech")toast("Falha no reconhecimento de voz ("+e.error+").")};
+rec.onerror=e=>{if(e.error==="not-allowed")toast("Permita o uso do microfone para este site.");else if(e.error==="network")toast("Ditado precisa de internet. Use o microfone do teclado do celular ou digite.");else if(e.error!=="aborted"&&e.error!=="no-speech")toast("Falha no reconhecimento de voz ("+e.error+").")};
 rec.onend=()=>{$("#ouvir").classList.remove("on");const t=(ouvFinal||$("#ouvTx").textContent).trim();const c=ouvCb;ouvCb=null;if(t&&c)c(t)};
 try{rec.start()}catch(_){$("#ouvir").classList.remove("on")}}
 $("#ouvOk").onclick=()=>{try{rec.stop()}catch(_){$("#ouvir").classList.remove("on")}};
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function anexa(el,t){const v=el.value.trim();el.value=v?(el.tagName==="TEXTAREA"?v+(/[.!?]$/.test(v)?" ":". ")+cap(t):v+" "+t):cap(t);el.dispatchEvent(new Event("input",{bubbles:true}))}
-document.addEventListener("click",e=>{const b=e.target.closest("[data-mic]");if(!b)return;const el=document.getElementById(b.dataset.mic);if(el)ouvir(t=>anexa(el,t))});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-mic]");if(!b)return;const el=document.getElementById(b.dataset.mic);if(!el)return;if(!navigator.onLine){el.focus();dicaTeclado();return}ouvir(t=>anexa(el,t))});
 document.querySelectorAll(".mic:empty").forEach(b=>b.innerHTML=MIC);
 const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
 function setCd(x,c){x.cd=c;if(x.nota==null||x.nota<CD[c].min||x.nota>CD[c].max)x.nota=CD[c].def}
@@ -395,10 +399,10 @@ $("#bEqVolta").onclick=()=>vai("vist");
 $("#nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b&&!b.disabled)vai(b.dataset.a)});
 
 async function home(){if(cur){clearTimeout(salvT);await dbPut(cur).catch(()=>{})}todas=(await dbAll().catch(()=>[])).map(migra).sort((a,b)=>b.upd-a.upd);
-$("#lista").innerHTML=todas.length?todas.map(x=>{const c=contAll(x);const tags=x.eq.map((e,i)=>nomeEq(e,i)).join(", ");return`<div class="li" data-id="${esc(x.id)}"><div class="nt" style="color:${corNota(c.idx)}">${c.idx==null?"–":c.idx.toFixed(1)}</div><div class="tx"><b>${esc(x.geral.num?"Vistoria "+x.geral.num:"Vistoria")}</b> • ${esc(br(x.geral.data))}<small>${esc(plural(x.eq.length,"equipamento","equipamentos"))}: ${esc(tags)}</small><small>${c.tot-c.pend}/${c.tot} respostas${x.concl?" • "+esc(x.concl):""} • ${x.envio?"<b style='color:#1D7A3A'>enviado</b>":"<b style='color:#8A1C0B'>não enviado</b>"}</small></div><button type="button" class="btn p" data-ab>Abrir</button><button type="button" class="del" data-rm>Apagar</button></div>`}).join(""):`<p class="hint">Nenhuma vistoria ainda. Toque em “Nova vistoria”.</p>`;
+$("#lista").innerHTML=todas.length?todas.map(x=>{const c=contAll(x);const tags=x.eq.map((e,i)=>nomeEq(e,i)).join(", ");return`<div class="li" data-id="${esc(x.id)}"><div class="nt" style="color:${corNota(c.idx)}">${c.idx==null?"–":c.idx.toFixed(1)}</div><div class="tx"><b>${esc(x.geral.num?"Vistoria "+x.geral.num:"Vistoria")}</b> • ${esc(br(x.geral.data))}<small>${esc(plural(x.eq.length,"equipamento","equipamentos"))}: ${esc(tags)}</small><small>${c.tot-c.pend}/${c.tot} respostas${x.concl?" • "+esc(x.concl):""} • ${x.pend?"<b style='color:#8A4B00'>aguardando sinal p/ enviar</b>":x.envio?"<b style='color:#1D7A3A'>enviado</b>":"<b style='color:#8A1C0B'>não enviado</b>"}</small></div><button type="button" class="btn p" data-ab>Abrir</button><button type="button" class="del" data-rm>Apagar</button></div>`}).join(""):`<p class="hint">Nenhuma vistoria ainda. Toque em “Nova vistoria”.</p>`;
 const EQ=[];todas.forEach(v=>v.eq.forEach((e,i)=>EQ.push({v,e,i,c:contEq(e)})));
 $("#eqVistSub").textContent=EQ.length?`${EQ.length} equipamento(s) • ${EQ.filter(q=>!q.c.pend).length} com as 28 perguntas respondidas`:"";
-$("#eqVist").innerHTML=EQ.length?EQ.map(({v,e,i,c})=>{const st=v.envio?["Enviado","#E3F0E6","#1D7A3A"]:e.fin?["Finalizado","#FFF2CC","#5C4400"]:["Em andamento","#FDE2DD","#8A1C0B"];return`<button type="button" class="eqv" data-v="${esc(v.id)}" data-i="${i}"><div class="nt" style="color:${corNota(c.idx)}">${c.idx==null?"–":c.idx.toFixed(1)}</div><div><b>${esc(nomeEq(e,i))}</b><small>${esc(subEq(e)||"")}${subEq(e)?" • ":""}${esc(v.geral.num?"Vistoria "+v.geral.num:"Vistoria")} • ${esc(br(v.geral.data))}</small><small>${N-c.pend}/${N} respondidas • NC ${c.NC} • I ${c.I}</small></div><span class="tagb" style="background:${st[1]};color:${st[2]}">${st[0]}</span></button>`}).join(""):`<p class="hint">Nenhum equipamento vistoriado ainda.</p>`;
+$("#eqVist").innerHTML=EQ.length?EQ.map(({v,e,i,c})=>{const st=v.pend?["Aguardando sinal","#FFE8CC","#8A4B00"]:v.envio?["Enviado","#E3F0E6","#1D7A3A"]:e.fin?["Finalizado","#FFF2CC","#5C4400"]:["Em andamento","#FDE2DD","#8A1C0B"];return`<button type="button" class="eqv" data-v="${esc(v.id)}" data-i="${i}"><div class="nt" style="color:${corNota(c.idx)}">${c.idx==null?"–":c.idx.toFixed(1)}</div><div><b>${esc(nomeEq(e,i))}</b><small>${esc(subEq(e)||"")}${subEq(e)?" • ":""}${esc(v.geral.num?"Vistoria "+v.geral.num:"Vistoria")} • ${esc(br(v.geral.data))}</small><small>${N-c.pend}/${N} respondidas • NC ${c.NC} • I ${c.I}</small></div><span class="tagb" style="background:${st[1]};color:${st[2]}">${st[0]}</span></button>`}).join(""):`<p class="hint">Nenhum equipamento vistoriado ainda.</p>`;
 if(navigator.storage?.estimate){try{const e=await navigator.storage.estimate();$("#stInfo").textContent=`Durante a vistoria, tudo fica salvo neste celular (${(e.usage/1048576).toFixed(1)} MB usados) e funciona sem internet. Ao tocar em “Finalizar e enviar”, o PDF, as fotos e os dados vão para a nuvem da Thunder (Vercel, pasta eletrostatica). Os relatórios ficam em “Relatórios enviados”.`}catch(_){}}}
 $("#eqVist").addEventListener("click",ev=>{const b=ev.target.closest(".eqv");if(!b)return;cur=todas.find(x=>x.id===b.dataset.v);ei=+b.dataset.i;filt="todos";vai("eqp")});
 let rmArm=null;
@@ -464,7 +468,7 @@ if(b.dataset.s){x.s=x.s===b.dataset.s?"":b.dataset.s;if(x.s==="NA"){x.cd="";x.no
 else if(b.dataset.c){if(x.cd===b.dataset.c){x.cd="";x.nota=null}else setCd(x,b.dataset.c)}
 else if(b.dataset.nt){const o=CD[x.cd];x.nota=Math.max(o.min,Math.min(o.max,(x.nota??o.def)+ +b.dataset.nt))}
 else if(b.dataset.rf!=null)x.f.splice(+b.dataset.rf,1);
-else if(b.hasAttribute("data-falar")){ouvir(t=>vozItem(e,n,t),`Item ${n}: fale status, condição, nota e o que viu`);return}
+else if(b.hasAttribute("data-falar")){if(!navigator.onLine){const ta=b.closest(".it")?.querySelector("[data-ev]");if(ta){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}dicaTeclado("Sem internet: digite a evidência e marque status, condição e nota nos botões.");return}ouvir(t=>vozItem(e,n,t),`Item ${n}: fale status, condição, nota e o que viu`);return}
 else return;mudou(n)});
 $("#itens").addEventListener("input",ev=>{if(ev.target.matches("[data-ev]")){it(E(),+ev.target.closest(".it").dataset.n).ev=ev.target.value;salvar()}});
 $("#itens").addEventListener("focusout",ev=>{if(ev.target.matches("[data-ev]")){const n=+ev.target.closest(".it").dataset.n;setTimeout(()=>{if(!document.activeElement?.closest?.("#it"+n))mudou(n)},0)}});
@@ -519,7 +523,7 @@ const rgbNota=v=>v==null?[140,140,140]:RGB[v>=8?"B":v>=5?"R":"M"];
 const nomePDF=()=>(`Checklist_EE_${slug(cur.geral.num||"")}_${cur.eq.length===1?tagSl(cur.eq[0],0)+"_":""}${cur.geral.data||hoje()}`).replace(/_+/g,"_")+".pdf";
 let logoW=null;
 async function gerarPDF(){
- if(!window.jspdf?.jsPDF)throw new Error("Biblioteca de PDF não carregou. Verifique a internet e recarregue o app.");
+ if(!window.jspdf?.jsPDF)throw new Error("Biblioteca de PDF não carregou. Abra o app uma vez com internet para ele ficar guardado no celular.");
  const d=new window.jspdf.jsPDF({unit:"mm",format:"a4",compress:true});const W=210,M=12,CW=W-2*M;const G=cur.geral;const c=contAll();const[cl]=classif(c.idx);
  try{logoW=logoW||await lerURL("logo-branco.png")}catch(_){}
  let y=24;
@@ -591,7 +595,7 @@ $("#bPdf").onclick=async()=>{const b=$("#bPdf");const ab=abertoIdx();
 $("#bShare").onclick=async()=>{const b=$("#bShare");b.disabled=true;b.textContent="Gerando…";try{const blob=await gerarPDF();const f=new File([blob],nomePDF(),{type:"application/pdf"});if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f],title:nomePDF(),text:"Checklist eletricidade estática"});else{baixa(blob,nomePDF());toast("Compartilhar não disponível: o PDF foi baixado.")}}catch(e){if(e?.name!=="AbortError")toast(e.message||"Erro ao compartilhar.")}b.disabled=false;b.textContent="Compartilhar PDF"};
 
 function todasFotos(){const L=[];cur.eq.forEach((e,i)=>{if(e.foto)L.push([nomeGeral(e,i),e.foto]);REQ.forEach(r=>(e.itens[r.n]?.f||[]).forEach((s,k)=>L.push([nomeFoto(e,i,r.n,k),s])))});return L}
-function carregaZip(){return window.JSZip?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";s.onload=ok;s.onerror=no;document.head.append(s)})}
+function carregaZip(){return window.JSZip?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src="lib/jszip.min.js";s.onload=ok;s.onerror=no;document.head.append(s)})}
 $("#bZip").onclick=async()=>{const L=todasFotos();if(!L.length){toast("Nenhuma foto nesta vistoria.");return}try{await carregaZip();const z=new JSZip();L.forEach(([n,s])=>z.file(n,s.split(",")[1],{base64:true}));baixa(await z.generateAsync({type:"blob"}),`Fotos_${slug(cur.geral.num||"vistoria")}_${cur.geral.data||hoje()}.zip`)}catch(_){toast("Não foi possível gerar o .zip (sem internet?).")}};
 
 const COD="thunder_ee_codigo";
@@ -603,29 +607,64 @@ const paraBlob=s=>fetch(s).then(r=>r.blob());
 function subir(path,blob,ct){if(!window.VB)throw new Error("Componente de envio não carregou. Recarregue o app.");return window.VB.upload("eletrostatica/"+path,blob,{access:"public",handleUploadUrl:"/api/upload",clientPayload:JSON.stringify({codigo:codigo()}),contentType:ct,multipart:blob.size>8e6})}
 function resumoEnvio(){const c=contAll();const[cl]=classif(c.idx);const G=cur.geral;return{id:cur.id,tag:cur.eq.map((e,i)=>nomeEq(e,i)).join(", "),equip:plural(cur.eq.length,"equipamento","equipamentos"),num:G.num||"",data:br(G.data),setor:G.setor||"",insp:G.insp||"",nota:c.idx==null?"-":c.idx.toFixed(1),classe:cl,bom:`${pct(c.B,c.qn)}% (${c.B})`,reg:`${pct(c.R,c.qn)}% (${c.R})`,ruim:`${pct(c.M,c.qn)}% (${c.M})`,desvio:`${pct(c.dsv,c.aval)}% (${c.dsv})`,pend:c.pend,concl:cur.concl||"",equipamentos:cur.eq.map(e=>{const k=contEq(e);return{tag:e.tag,equip:e.equip,nota:k.idx==null?null:+k.idx.toFixed(1),B:k.B,R:k.R,M:k.M,NC:k.NC,I:k.I,pend:k.pend}}),enviado:new Date().toISOString()}}
 function stEnv(h){const e=$("#envSt");e.style.display=h?"block":"none";e.innerHTML=h||""}
-function stSalvo(){if(!cur?.envio){stEnv("");return}const v=cur.envio;const alt=cur.upd>v.em+3000;const em={enviado:"PDF enviado por e-mail para Daiane e Edcarlos.",nao_configurado:"Relatório salvo na nuvem. Veja em “Relatórios enviados”, na tela Início.",falhou:"Relatório salvo na nuvem. Veja em “Relatórios enviados”, na tela Início."}[v.email]||"";
+function stSalvo(){if(cur?.pend){stEnv(`<b style="color:#E07B00">⏳ Vistoria guardada no celular, aguardando internet.</b><br><span class="hint">${cur.envio?"As alterações (resultado, desvios, PDF e fotos) serão enviadas":"Resultado, desvios, PDF e fotos serão enviados"} automaticamente assim que houver sinal. Mantenha o app aberto ou abra-o com internet.</span>${abertoIdx()>=0?`<p class="warn">Há equipamento em andamento: finalize-o para o envio automático acontecer.</p>`:""}`);return}if(!cur?.envio){stEnv("");return}const v=cur.envio;const alt=cur.upd>v.em+3000;const em={enviado:"PDF enviado por e-mail para Daiane e Edcarlos.",nao_configurado:"Relatório salvo na nuvem. Veja em “Relatórios enviados”, na tela Início.",falhou:"Relatório salvo na nuvem. Veja em “Relatórios enviados”, na tela Início."}[v.email]||"";
  stEnv(`<b style="color:var(--ok)">✓ Enviado em ${esc(new Date(v.em).toLocaleString("pt-BR"))}</b><br><span class="hint">${esc(em)}</span>${/^https:\/\//.test(v.pdfUrl)?`<br><a href="${esc(v.pdfUrl)}" target="_blank" rel="noopener" style="color:var(--preto);font-weight:600">Abrir PDF salvo na nuvem</a>`:""}${alt?`<p class="warn">Houve alterações depois do envio. Toque em “Finalizar e enviar” de novo para atualizar.</p>`:""}`)}
 let enviando=false,armado=false;
-$("#bEnv").onclick=async()=>{if(enviando)return;const bt=$("#bEnv");
- if(!codigo()){toast("Digite o código da equipe na tela Início.");vai("home");setTimeout(()=>$("#cod").focus(),300);return}
- if(!navigator.onLine){toast("Sem internet agora. A vistoria está salva no celular; envie quando tiver sinal.");return}
- const ab=abertoIdx();if(ab>=0){await confirma("Equipamento não finalizado",`<p><b>${esc(nomeEq(cur.eq[ab],ab))}</b> ainda não foi finalizado.</p><p class="hint">Finalize todos os equipamentos antes de finalizar a vistoria.</p>`,"Ir para o equipamento","Fechar")&&(ei=ab,filt="todos",vai("eqp"));return}
- const c=contAll();const[cl]=classif(c.idx);const av=[];if(!cur.geral.num)av.push("Sem nº da inspeção.");if(!cur.concl)av.push("Conclusão da vistoria não marcada.");if(!cur.sig)av.push("Sem assinatura do inspetor.");
- const okEnv=await confirma(cur.envio?"Enviar a vistoria de novo?":"Finalizar a vistoria?",`<p><b>${esc(cur.geral.num?"Vistoria "+cur.geral.num:"Vistoria")}</b> • ${esc(br(cur.geral.data))}</p><ul><li>${plural(cur.eq.length,"equipamento finalizado","equipamentos finalizados")}: ${esc(cur.eq.map((e,i)=>nomeEq(e,i)).join(", "))}</li><li>Nota geral: <b style="color:${corNota(c.idx)}">${c.idx==null?"–":c.idx.toFixed(1)}</b> (${cl})</li><li>NC ${c.NC} • I ${c.I}</li><li>Conclusão: ${esc(cur.concl||"não marcada")}</li></ul>${av.length?`<p class="warn">Atenção:<br>${av.map(esc).join("<br>")}</p>`:""}<p class="hint">O PDF, as fotos e os dados serão salvos na nuvem da Thunder de uma vez só. Mantenha o app aberto até aparecer “Enviado”.</p>`,"Sim, finalizar e salvar","Voltar e revisar");
- if(!okEnv)return;
- armado=false;enviando=true;bt.disabled=true;bt.textContent="Enviando…";
- const pasta=pastaNome(),fotos=todasFotos();const tot=fotos.length+4;let k=0;
- const pr=t=>stEnv(`<b>Enviando…</b> ${esc(t)} <span class="hint">(não feche o app)</span><div class="pb"><i style="width:${Math.round(k/tot*100)}%"></i></div>`);
- try{pr("gerando o PDF");const pdf=await gerarPDF();k++;
+// Núcleo do envio: trabalha sobre "cur". Lança erro se falhar (sem sinal, código errado...).
+async function enviaCur(prog){
+ const t0=Date.now();
+ const pasta=cur.envio?.pasta||cur.pasta||(cur.pasta=pastaNome()),fotos=todasFotos();const tot=fotos.length+4;let k=0;
+ const pr=prog||(t=>stEnv(`<b>Enviando…</b> ${esc(t)} <span class="hint">(não feche o app)</span><div class="pb"><i style="width:${Math.round(k/tot*100)}%"></i></div>`));
+ pr("gerando o PDF");const pdf=await gerarPDF();k++;
   const urls={};for(const[n,s]of fotos){pr("foto "+n);urls[n]=(await subir(`${pasta}/fotos/${n}`,await paraBlob(s),"image/jpeg")).url;k++}
   pr("dados da vistoria");const leve=JSON.parse(JSON.stringify(cur));delete leve.envio;leve.eq.forEach((e,i)=>{e.foto=e.foto?urls[nomeGeral(cur.eq[i],i)]:null;REQ.forEach(r=>{const x=e.itens[r.n];if(x?.f)x.f=x.f.map((_,q)=>urls[nomeFoto(cur.eq[i],i,r.n,q)])})});
   await subir(`${pasta}/dados.json`,new Blob([JSON.stringify(leve)],{type:"application/json"}),"application/json");k++;
   const R=resumoEnvio();await subir(`${pasta}/resumo.json`,new Blob([JSON.stringify(R)],{type:"application/json"}),"application/json");k++;
   pr("PDF");const nome=nomePDF();const rp=await subir(`${pasta}/${nome}`,pdf,"application/pdf");k++;
   pr("e-mail");let em={};try{em=await(await fetch("/api/finalizar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({codigo:codigo(),pdfUrl:rp.url,pdfNome:nome,pdfBytes:pdf.size,resumo:R,pastaUrl:location.origin})})).json()}catch(_){em={email:"falhou"}}
-  cur.envio={em:Date.now(),pasta,pdfUrl:rp.url,email:em.email||"falhou"};cur.upd=cur.envio.em;await dbPut(cur).catch(()=>{});stSalvo();toast("Vistoria finalizada e salva na nuvem.")}
- catch(e){const m=String(e?.message||"");stEnv(`<b style="color:#8A1C0B">Não foi possível enviar.</b> ${esc(/token|código|401|invalid/i.test(m)?"Confira o código da equipe na tela Início.":m||"Verifique a internet.")}<br><span class="hint">A vistoria continua salva neste celular. Tente de novo quando tiver sinal.</span>`)}
+    const mexeu=cur.upd>t0;cur.envio={em:Date.now(),pasta,pdfUrl:rp.url,email:em.email||"falhou"};if(mexeu)cur.pend=Date.now();else{delete cur.pend;cur.upd=cur.envio.em}await dbPut(cur).catch(()=>{});
+}
+const semRede=e=>!navigator.onLine||/fetch|network|rede|internet|load failed|timeout|tempo/i.test(String(e?.message||e));
+$("#bEnv").onclick=async()=>{if(enviando)return;const bt=$("#bEnv");
+ if(!codigo()){toast("Digite o código da equipe na tela Início.");vai("home");setTimeout(()=>$("#cod").focus(),300);return}
+ const ab=abertoIdx();if(ab>=0){await confirma("Equipamento não finalizado",`<p><b>${esc(nomeEq(cur.eq[ab],ab))}</b> ainda não foi finalizado.</p><p class="hint">Finalize todos os equipamentos antes de finalizar a vistoria.</p>`,"Ir para o equipamento","Fechar")&&(ei=ab,filt="todos",vai("eqp"));return}
+ const off=!navigator.onLine;
+ const c=contAll();const[cl]=classif(c.idx);const av=[];if(!cur.geral.num)av.push("Sem nº da inspeção.");if(!cur.concl)av.push("Conclusão da vistoria não marcada.");if(!cur.sig)av.push("Sem assinatura do inspetor.");
+ const okEnv=await confirma(cur.envio?"Enviar a vistoria de novo?":"Finalizar a vistoria?",`<p><b>${esc(cur.geral.num?"Vistoria "+cur.geral.num:"Vistoria")}</b> • ${esc(br(cur.geral.data))}</p><ul><li>${plural(cur.eq.length,"equipamento finalizado","equipamentos finalizados")}: ${esc(cur.eq.map((e,i)=>nomeEq(e,i)).join(", "))}</li><li>Nota geral: <b style="color:${corNota(c.idx)}">${c.idx==null?"–":c.idx.toFixed(1)}</b> (${cl})</li><li>NC ${c.NC} • I ${c.I}</li><li>Conclusão: ${esc(cur.concl||"não marcada")}</li></ul>${av.length?`<p class="warn">Atenção:<br>${av.map(esc).join("<br>")}</p>`:""}${off?`<p class="warn">Sem internet agora. A vistoria fica finalizada e guardada no celular, e o app envia tudo sozinho quando o sinal voltar. Se precisar do relatório já, use “Baixar PDF”.</p>`:`<p class="hint">O PDF, as fotos e os dados serão salvos na nuvem da Thunder de uma vez só. Mantenha o app aberto até aparecer “Enviado”.</p>`}`,off?"Sim, finalizar e enviar depois":"Sim, finalizar e salvar","Voltar e revisar");
+ if(!okEnv)return;
+ armado=false;
+ if(off){cur.pend=Date.now();cur.pasta=cur.envio?.pasta||cur.pasta||pastaNome();await dbPut(cur).catch(()=>{});stSalvo();toast("Vistoria finalizada no celular. Envio automático quando houver internet.");return}
+ enviando=true;bt.disabled=true;bt.textContent="Enviando…";
+ try{await enviaCur();stSalvo();toast("Vistoria finalizada e salva na nuvem.")}
+ catch(e){const m=String(e?.message||"");
+  if(semRede(e)){cur.pend=cur.pend||Date.now();await dbPut(cur).catch(()=>{});stSalvo();toast("O sinal caiu. A vistoria ficou na fila e será enviada automaticamente.")}
+  else stEnv(`<b style="color:#8A1C0B">Não foi possível enviar.</b> ${esc(/token|código|401|invalid/i.test(m)?"Confira o código da equipe na tela Início.":m||"Verifique a internet.")}<br><span class="hint">A vistoria continua salva neste celular. Tente de novo quando tiver sinal.</span>`)}
  enviando=false;bt.disabled=false;bt.textContent="Finalizar e enviar"};
+
+// Envio automático das vistorias na fila (finalizadas sem sinal ou alteradas depois do envio).
+let sincT=null;
+async function sincroniza(){
+ if(enviando||!navigator.onLine||!codigo())return;
+ let fila=(await dbAll().catch(()=>[])).map(migra).filter(v=>v.pend).sort((a,b)=>a.pend-b.pend);
+ if(!fila.length)return;
+ enviando=true;const antes=cur;let ok=0,falhas=0;
+ for(const v of fila){
+  if(aba!=="home"&&antes?.id!==v.id)continue;          // não mexe em outra vistoria aberta na tela; tenta depois
+  if(antes?.id===v.id)clearTimeout(salvT);
+  const fundo=antes?.id!==v.id;cur=fundo?v:antes;
+  if(abertoIdx()>=0)continue;                           // equipamento em andamento: espera finalizar
+  const nome=cur.geral.num?"Vistoria "+cur.geral.num:"Vistoria";
+  const tr=$("#sincTr");if(fundo){tr.querySelector("span").textContent=`Sinal voltou: enviando ${nome}…`;tr.style.display="flex"}
+  try{await enviaCur(t=>{if(fundo)tr.querySelector("small").textContent=t;else if(aba==="fim")stEnv(`<b>Enviando automaticamente…</b> ${esc(t)}`)});ok++;
+   if(antes?.id===v.id&&aba==="fim")stSalvo();toast(`${nome} enviada à nuvem (sinal voltou).`)}
+  catch(e){falhas++;if(!semRede(e))toast(`${nome}: envio automático falhou (${String(e?.message||"erro")}). Tente “Finalizar e enviar”.`);if(!fundo&&aba==="fim")stSalvo();if(semRede(e)){tr.style.display="none";break}}
+  tr.style.display="none";
+ }
+ cur=antes;enviando=false;
+ if(ok&&aba==="home")home();
+}
+addEventListener("online",()=>{clearTimeout(sincT);sincT=setTimeout(sincroniza,2500)});
+setInterval(sincroniza,60000);
 
 $("#relX").onclick=()=>$("#rel").classList.remove("on");
 $("#bRel").onclick=async()=>{if(!codigo()){toast("Digite e salve o código da equipe primeiro.");$("#cod").focus();return}
@@ -635,8 +674,25 @@ $("#bRel").onclick=async()=>{if(!codigo()){toast("Digite e salve o código da eq
    return`<div class="ri"><div class="nt" style="color:${isNaN(v)?"#8C8C8C":corNota(v)}">${esc(s.nota||"–")}</div><div class="tx"><b>${esc(s.num?"Vistoria "+s.num:p.pasta)}</b> • ${esc(s.data||"")}<small>${esc(s.equip||"")}: ${esc(s.tag||"")}</small><small>${esc(s.classe||"")}${s.concl?" • "+esc(s.concl):""} • Bom ${esc(s.bom||"-")} • Regular ${esc(s.reg||"-")} • Ruim ${esc(s.ruim||"-")} • Desvio ${esc(s.desvio||"-")} • ${p.fotos} foto(s)</small></div>${/^https:\/\//.test(p.pdfUrl||"")?`<a href="${esc(p.pdfUrl)}" target="_blank" rel="noopener">PDF</a>`:""}</div>`}).join(""):'<p class="hint">Nenhuma vistoria enviada ainda.</p>')}
  catch(e){$("#relL").innerHTML=`<p class="warn">Não foi possível carregar: ${esc(/inválido/i.test(e.message)?"código da equipe incorreto.":e.message)}</p>`}};
 
-abrir().then(async()=>{try{await navigator.storage?.persist?.()}catch(_){}try{history.replaceState({k:"home"},"","#home")}catch(_){}vai("home",true)});
+abrir().then(async()=>{try{await navigator.storage?.persist?.()}catch(_){}try{history.replaceState({k:"home"},"","#home")}catch(_){}vai("home",true);setTimeout(sincroniza,3000)});
 }
+</script>
+<div id="sincTr" style="display:none;position:fixed;inset:0;z-index:998;background:rgba(20,20,20,.72);color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:600 15px Inter,Arial,sans-serif;text-align:center;padding:24px"><span>Enviando…</span><small style="font-weight:400;opacity:.85"></small><small style="font-weight:400;opacity:.7">Não feche o app. Leva alguns segundos.</small></div>
+<div id="offline" style="display:none;position:fixed;top:0;left:0;right:0;z-index:999;background:#E07B00;color:#fff;font:600 12px Inter,Arial,sans-serif;text-align:center;padding:4px 8px;padding-top:calc(4px + env(safe-area-inset-top))">Sem internet · tudo fica salvo no celular. O envio à nuvem é automático quando o sinal voltar.</div>
+<script>
+(function(){
+  var b=document.getElementById("offline");
+  function st(){b.style.display=navigator.onLine?"none":"block"}
+  addEventListener("online",st);addEventListener("offline",st);st();
+  if("serviceWorker" in navigator){
+    addEventListener("load",function(){
+      navigator.serviceWorker.register("/sw.js").then(function(r){
+        r.addEventListener("updatefound",function(){var n=r.installing;n&&n.addEventListener("statechange",function(){
+          if(n.state==="activated"&&navigator.serviceWorker.controller&&typeof toast==="function")toast("App atualizado e pronto para uso sem internet.")})})
+      }).catch(function(){})
+    })
+  }
+})();
 </script>
 </body>
 </html>
