@@ -5,8 +5,9 @@ set -euo pipefail
 SRC=.
 if [ ! -f index.html ]; then
   REF="${REPO_REF:-main}"
-  curl -fsSL "https://codeload.github.com/DaianeBianco/checkinlist-eletrost-tica/tar.gz/${REF}" | tar xz
-  SRC=$(ls -d checkinlist-eletrost-tica-* | head -1)
+  mkdir -p repo
+  curl -fsSL "https://codeload.github.com/DaianeBianco/checkinlist-eletrost-tica/tar.gz/${REF}" | tar xz -C repo --strip-components=1
+  SRC=repo
 fi
 rm -rf public && mkdir -p public
 cp "$SRC/index.html" "$SRC/logo.png" "$SRC/logo-branco.png" public/
