@@ -119,7 +119,9 @@ h2.tt{font-size:26px;margin:18px 0 4px}
 .eqnav{display:grid;grid-template-columns:52px 1fr 52px;gap:8px;align-items:center;margin:14px 0 0}
 .eqnav button{border:1px solid var(--preto);font-size:20px;padding:0}
 .eqnav div{text-align:center;font-size:14px;color:var(--t2)}
-.eqnav div b{display:block;font-family:'Space Grotesk';font-size:20px;color:var(--preto)}
+.eqnav .tit{display:flex;align-items:center;gap:4px;margin-top:2px}
+.eqnav .tit input{font-family:'Space Grotesk',Inter,sans-serif;font-size:19px;font-weight:700;text-align:center;border:1px dashed #8C8C8C;background:#fff;padding:6px 8px;color:var(--preto)}
+.eqnav .tit svg{flex:none;width:20px;height:20px;color:var(--t2)}
 .foto1 img{width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin-top:8px}
 .sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
 .sum div{background:#fff;border:1px solid var(--linha);border-radius:10px;padding:6px 8px;font-size:12px;color:var(--t2);text-align:center}
@@ -318,7 +320,7 @@ const corNota=v=>classif(v)[1];
 
 function F(k,l,o={}){const id="k_"+k.replace(/\./g,"_");const v=esc(getK(k)??"");const inp=o.ta?`<textarea id="${id}" data-k="${k}">${v}</textarea>`:`<input id="${id}" data-k="${k}" type="${o.type||"text"}" value="${v}" ${o.cap?'autocapitalize="characters"':""}>`;
 return`<label class="l" for="${id}">${l}</label><div class="fld">${inp}${o.type?"":`<button type="button" class="mic" data-mic="${id}" aria-label="Falar ${esc(l)}">${MIC}</button>`}</div>`}
-document.addEventListener("input",e=>{const k=e.target.dataset?.k;if(k&&cur){setK(k,e.target.value);salvar();topo();if(/^eq\.\d+\.(nome|tag|equip)$/.test(k))$("#eqLbl").innerHTML=eqLbl()}});
+document.addEventListener("input",e=>{const k=e.target.dataset?.k;if(k&&cur){setK(k,e.target.value);salvar();topo();document.querySelectorAll(`[data-k="${k}"]`).forEach(el=>{if(el!==e.target)el.value=e.target.value})}});
 
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null,ouvCb=null,ouvFinal="";
@@ -395,7 +397,7 @@ function addEq(){cur.eq.push(novoEq());ei=cur.eq.length-1;filt="todos";salvar();
 $("#addEq").onclick=addEq;$("#bEqNovo").onclick=addEq;
 $("#bEqRes").onclick=()=>vai("fim");
 
-const eqLbl=()=>`Equipamento ${ei+1} de ${cur.eq.length}<b>${esc(nomeEq(E(),ei))}</b>`;
+const eqLbl=()=>`Equipamento ${ei+1} de ${cur.eq.length}<label class="tit"><input id="eqTit" data-k="eq.${ei}.nome" value="${esc(E().nome||"")}" placeholder="Toque para dar o nome" aria-label="Nome do equipamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></label>`;
 function eqp(){const e=E(),p=`eq.${ei}`;$("#eqLbl").innerHTML=eqLbl();$("#eqAnt").disabled=ei===0;$("#eqProx").disabled=ei===cur.eq.length-1;
 $("#fEq").innerHTML=F(p+".nome","Nome do equipamento / onde fica (ex.: Elevador de canecas – Moega 2)")+`<div class="g2"><div>${F(p+".tag","TAG",{cap:1})}</div><div>${F(p+".equip","Equipamento")}</div></div>`+F(p+".prod","Produto / condição operacional")+F(p+".area","Classificação de área / referência")+`<div class="foto1" id="fotoGeral"></div>`;
 fotoGeral();$("#obsEq").value=e.obs||"";$("#bEqDel").style.display=cur.eq.length>1?"":"none";sumEq();renderFilt();renderItens()}
