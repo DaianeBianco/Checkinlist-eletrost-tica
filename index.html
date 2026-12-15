@@ -68,13 +68,20 @@ h2.tt{font-size:26px;margin:18px 0 4px}
 #v-home h1{font-size:30px;margin:20px 0 4px}
 .li{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--linha);border-radius:14px;padding:12px;margin:10px 0}
 .li .tx{flex:1}.li small{display:block;color:var(--t2);font-size:13px}
+.eqv{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:10px;align-items:center;background:#fff;border:1px solid var(--linha);border-radius:12px;padding:10px 12px;margin:8px 0;width:100%;text-align:left;font-weight:400}
+.eqv .nt{width:46px;height:46px;font-size:18px}.eqv small{display:block;color:var(--t2);font-size:12.5px}
+.tagb{font-size:12px;font-weight:700;padding:3px 8px;border-radius:20px;white-space:nowrap}
 .nt{font-family:'Space Grotesk';font-size:21px;font-weight:700;width:52px;height:52px;border-radius:12px;display:grid;place-items:center;background:var(--cinza);flex:none}
 </style>
 <div class="view on" id="v-home"><div class="wrap">
   <h1>Checklist de campo</h1>
   <p class="hint">Eletricidade estática • 28 requisitos por equipamento • NR-10, item 10.9.3 • evidência para o item 8.4</p>
   <button type="button" class="btn a w100" id="bNova" style="min-height:56px;font-size:17px;margin:10px 0">+ Nova vistoria</button>
+  <h3 style="font-size:19px;margin:18px 0 2px">Vistorias neste celular</h3>
   <div id="lista"></div>
+  <h3 style="font-size:19px;margin:22px 0 2px">Equipamentos já vistoriados</h3>
+  <p class="hint" style="margin:0" id="eqVistSub"></p>
+  <div id="eqVist"></div>
   <button type="button" class="btn p w100" id="bRel" style="min-height:52px;margin:4px 0 10px">Relatórios enviados (nuvem)</button>
   <div class="card">
     <h3 style="font-size:17px">Código da equipe</h3>
@@ -366,9 +373,13 @@ $("#bVoltar").onclick=()=>{if(history.state?.k)history.back();else vai(aba==="eq
 $("#bEqVolta").onclick=()=>vai("vist");
 $("#nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b&&!b.disabled)vai(b.dataset.a)});
 
-async function home(){todas=(await dbAll().catch(()=>[])).map(migra).sort((a,b)=>b.upd-a.upd);
+async function home(){if(cur){clearTimeout(salvT);await dbPut(cur).catch(()=>{})}todas=(await dbAll().catch(()=>[])).map(migra).sort((a,b)=>b.upd-a.upd);
 $("#lista").innerHTML=todas.length?todas.map(x=>{const c=contAll(x);const tags=x.eq.map((e,i)=>nomeEq(e,i)).join(", ");return`<div class="li" data-id="${esc(x.id)}"><div class="nt" style="color:${corNota(c.idx)}">${c.idx==null?"–":c.idx.toFixed(1)}</div><div class="tx"><b>${esc(x.geral.num?"Vistoria "+x.geral.num:"Vistoria")}</b> • ${esc(br(x.geral.data))}<small>${esc(plural(x.eq.length,"equipamento","equipamentos"))}: ${esc(tags)}</small><small>${c.tot-c.pend}/${c.tot} respostas${x.concl?" • "+esc(x.concl):""} • ${x.envio?"<b style='color:#1D7A3A'>enviado</b>":"<b style='color:#8A1C0B'>não enviado</b>"}</small></div><button type="button" class="btn p" data-ab>Abrir</button><button type="button" class="del" data-rm>Apagar</button></div>`}).join(""):`<p class="hint">Nenhuma vistoria ainda. Toque em “Nova vistoria”.</p>`;
+const EQ=[];todas.forEach(v=>v.eq.forEach((e,i)=>EQ.push({v,e,i,c:contEq(e)})));
+$("#eqVistSub").textContent=EQ.length?`${EQ.length} equipamento(s) • ${EQ.filter(q=>!q.c.pend).length} com as 28 perguntas respondidas`:"";
+$("#eqVist").innerHTML=EQ.length?EQ.map(({v,e,i,c})=>{const st=v.envio?["Enviado","#E3F0E6","#1D7A3A"]:!c.pend?["Completo","#FFF2CC","#5C4400"]:["Em andamento","#FDE2DD","#8A1C0B"];return`<button type="button" class="eqv" data-v="${esc(v.id)}" data-i="${i}"><div class="nt" style="color:${corNota(c.idx)}">${c.idx==null?"–":c.idx.toFixed(1)}</div><div><b>${esc(nomeEq(e,i))}</b><small>${esc(subEq(e)||"")}${subEq(e)?" • ":""}${esc(v.geral.num?"Vistoria "+v.geral.num:"Vistoria")} • ${esc(br(v.geral.data))}</small><small>${N-c.pend}/${N} respondidas • NC ${c.NC} • I ${c.I}</small></div><span class="tagb" style="background:${st[1]};color:${st[2]}">${st[0]}</span></button>`}).join(""):`<p class="hint">Nenhum equipamento vistoriado ainda.</p>`;
 if(navigator.storage?.estimate){try{const e=await navigator.storage.estimate();$("#stInfo").textContent=`Durante a vistoria, tudo fica salvo neste celular (${(e.usage/1048576).toFixed(1)} MB usados) e funciona sem internet. Ao tocar em “Finalizar e enviar”, o PDF, as fotos e os dados vão para a nuvem da Thunder (Vercel, pasta eletrostatica) e o PDF segue por e-mail.`}catch(_){}}}
+$("#eqVist").addEventListener("click",ev=>{const b=ev.target.closest(".eqv");if(!b)return;cur=todas.find(x=>x.id===b.dataset.v);ei=+b.dataset.i;filt="todos";vai("eqp")});
 let rmArm=null;
 $("#lista").addEventListener("click",async e=>{const row=e.target.closest(".li");if(!row)return;const id=row.dataset.id;
 if(e.target.closest("[data-ab]")){cur=todas.find(x=>x.id===id);ei=0;vai("vist")}
