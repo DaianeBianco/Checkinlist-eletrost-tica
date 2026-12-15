@@ -30,7 +30,7 @@ App para celular (abre no navegador) para a vistoria de eletricidade estática p
 ## Estrutura
 
 - `index.html` – app (HTML/CSS/JS sem build)
-- `vendor.js` – jsPDF, jspdf-autotable e cliente do Vercel Blob (gerado com `npm run vendor`)
+- `vendor.js` – cliente do Vercel Blob para o navegador (gerado com `npm run vendor`); jsPDF 2.5.2 e jspdf-autotable 3.8.4 vêm do cdnjs
 - `api/upload.js` – autoriza o envio direto do celular para o Blob
 - `api/finalizar.js` – envia o e-mail com o PDF
 - `api/lista.js` – lista os relatórios salvos

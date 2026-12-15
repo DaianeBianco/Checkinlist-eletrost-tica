@@ -273,6 +273,8 @@ nav button em{position:absolute;top:5px;left:calc(50% + 4px);background:var(--am
 <div id="toast"></div>
 <div id="rel" role="dialog" aria-label="Relatórios enviados"><div class="hdr"><h2>Relatórios enviados</h2><button type="button" id="relX">Fechar</button></div><div class="wrap" id="relL"></div></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
 <script src="vendor.js"></script>
 <script>
 {
@@ -489,8 +491,8 @@ const RGB={C:[29,122,58],NC:[193,18,31],I:[224,123,0],NA:[89,89,89],B:[29,122,58
 const nomePDF=()=>(`Checklist_EE_${slug(cur.ident.tag||"TAG")}_${slug(cur.ident.num||"")}_${cur.ident.data||hoje()}`).replace(/_+/g,"_")+".pdf";
 let logoW=null;
 async function gerarPDF(){
- if(!window.V)throw new Error("Biblioteca de PDF não carregou. Verifique a internet e recarregue o app.");
- const{jsPDF,autoTable}=window.V;const d=new jsPDF({unit:"mm",format:"a4",compress:true});const W=210,M=12,CW=W-2*M;const I=cur.ident;const{c,av,aval,dsv,qn}=resumo();const[cl]=classif(c.idx);
+ if(!window.jspdf?.jsPDF)throw new Error("Biblioteca de PDF não carregou. Verifique a internet e recarregue o app.");
+ const jsPDF=window.jspdf.jsPDF,autoTable=(doc,o)=>doc.autoTable(o);const d=new jsPDF({unit:"mm",format:"a4",compress:true});const W=210,M=12,CW=W-2*M;const I=cur.ident;const{c,av,aval,dsv,qn}=resumo();const[cl]=classif(c.idx);
  try{logoW=logoW||await lerURL("logo-branco.png")}catch(_){}
  let y=24;
  const novaPag=h=>{if(y+h>282){d.addPage();y=24}};
@@ -566,7 +568,7 @@ $("#cod").value=codigo();
 $("#bCod").onclick=()=>{try{localStorage.setItem(COD,$("#cod").value.trim())}catch(_){}toast("Código salvo neste celular.")};
 const pastaNome=()=>(`${cur.ident.data||hoje()}_${slug(cur.ident.tag||"SEM-TAG")}_${slug(cur.ident.num||"")}_${cur.id}`).replace(/_+/g,"_");
 const paraBlob=s=>fetch(s).then(r=>r.blob());
-function subir(path,blob,ct){return window.V.upload("eletrostatica/"+path,blob,{access:"public",handleUploadUrl:"/api/upload",clientPayload:JSON.stringify({codigo:codigo()}),contentType:ct,multipart:blob.size>8e6})}
+function subir(path,blob,ct){if(!window.VB)throw new Error("Componente de envio não carregou. Recarregue o app.");return window.VB.upload("eletrostatica/"+path,blob,{access:"public",handleUploadUrl:"/api/upload",clientPayload:JSON.stringify({codigo:codigo()}),contentType:ct,multipart:blob.size>8e6})}
 function resumoEnvio(){const{c,dsv,aval,qn}=resumo();const[cl]=classif(c.idx);const I=cur.ident;return{id:cur.id,tag:I.tag||"",equip:I.equip||"",num:I.num||"",data:br(I.data),setor:I.setor||"",insp:I.insp||"",nota:c.idx==null?"-":c.idx.toFixed(1),classe:cl,bom:`${pct(c.B,qn)}% (${c.B})`,reg:`${pct(c.R,qn)}% (${c.R})`,ruim:`${pct(c.M,qn)}% (${c.M})`,desvio:`${pct(dsv,aval)}% (${dsv})`,pend:c.pend,concl:cur.concl||"",enviado:new Date().toISOString()}}
 function stEnv(h){const e=$("#envSt");e.style.display=h?"block":"none";e.innerHTML=h||""}
 function stSalvo(){if(!cur?.envio){stEnv("");return}const v=cur.envio;const alt=cur.upd>v.em+3000;const em={enviado:"PDF enviado por e-mail para Daiane e Edcarlos.",nao_configurado:"E-mail automático ainda não configurado: o PDF ficou salvo na nuvem.",falhou:"O e-mail falhou, mas o PDF ficou salvo na nuvem."}[v.email]||"";

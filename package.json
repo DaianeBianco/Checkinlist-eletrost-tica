@@ -8,11 +8,9 @@
     "nodemailer": "^6.10.1"
   },
   "devDependencies": {
-    "esbuild": "^0.25.0",
-    "jspdf": "2.5.2",
-    "jspdf-autotable": "3.8.4"
+    "esbuild": "^0.25.0"
   },
   "scripts": {
-    "vendor": "esbuild src/vendor-entry.js --bundle --minify --format=iife --platform=browser --target=es2019 --external:html2canvas --external:dompurify --external:canvg --outfile=vendor.js"
+    "vendor": "esbuild src/vendor-entry.js --bundle --minify --format=iife --platform=browser --target=es2019 --outfile=vendor.js"
   }
 }
