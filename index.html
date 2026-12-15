@@ -90,7 +90,7 @@ h2.tt{font-size:26px;margin:18px 0 4px}
   </div>
   <div class="card">
     <h3 style="font-size:17px">Onde ficam os dados</h3>
-    <p class="hint" id="stInfo">Durante a vistoria, tudo fica salvo neste celular (funciona sem internet). Ao tocar em “Finalizar e enviar”, o PDF, as fotos e os dados vão para a nuvem da Thunder (Vercel, pasta eletrostatica) e o PDF segue por e-mail.</p>
+    <p class="hint" id="stInfo">Durante a vistoria, tudo fica salvo neste celular (funciona sem internet). Ao tocar em “Finalizar e enviar”, o PDF, as fotos e os dados vão para a nuvem da Thunder (Vercel, pasta eletrostatica). Os relatórios ficam em “Relatórios enviados”.</p>
     <div class="g2" style="gap:8px">
       <button type="button" class="btn" id="bBk">Baixar backup</button>
       <label class="btn" style="min-height:44px;border-radius:10px">Restaurar backup<input type="file" id="fBk" accept=".json,application/json" hidden></label>
@@ -167,7 +167,9 @@ h2.tt{font-size:26px;margin:18px 0 4px}
   <div id="itens"></div>
   <label class="l" for="obsEq">Observações deste equipamento</label>
   <div class="fld"><textarea id="obsEq"></textarea><button type="button" class="mic" data-mic="obsEq" aria-label="Falar observações"></button></div>
-  <div class="fimEq"><button type="button" id="bEqNovo">+ Outro equipamento</button><button type="button" id="bEqRes" class="btn a">Ver resultado</button></div>
+  <div id="eqFimBox"></div>
+  <button type="button" class="btn a w100" id="bEqFin" style="min-height:58px;font-size:17px;margin:14px 0 6px">Finalizar equipamento</button>
+  <div class="fimEq"><button type="button" id="bEqNovo">+ Próximo equipamento</button><button type="button" id="bEqRes" class="btn a">Ver resultado</button></div>
   <button type="button" class="del" id="bEqDel" style="margin-bottom:10px">Remover este equipamento</button>
 </div></div>
 
@@ -223,7 +225,7 @@ canvas#sig{width:100%;height:160px;border:1px dashed #8C8C8C;border-radius:10px;
   <div class="alerta">Pendências impedem declarar conformidade integral. Anexar registros e fotografias ao item 8.4. Modelo sujeito à aprovação técnica.</div>
   <div id="envSt" class="card" style="display:none"></div>
   <button type="button" class="btn a w100" id="bEnv" style="min-height:60px;font-size:18px;margin:12px 0 8px">Finalizar e enviar</button>
-  <p class="hint" style="text-align:center;margin:0 0 10px">Salva PDF, fotos e dados na nuvem e envia o PDF por e-mail para Daiane e Edcarlos.</p>
+  <p class="hint" style="text-align:center;margin:0 0 10px">Salva o PDF, as fotos e os dados na nuvem da Thunder (veja em “Relatórios enviados”, na tela Início).</p>
   <div class="g2" style="gap:8px;margin:0 0 20px">
     <button type="button" class="btn p" id="bPdf" style="min-height:50px">Baixar PDF</button>
     <button type="button" class="btn" id="bShare" style="min-height:50px">Compartilhar PDF</button>
@@ -253,6 +255,16 @@ nav button em{position:absolute;top:5px;left:calc(50% + 4px);background:var(--am
 .ri{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:12px;margin:10px 0;display:flex;gap:12px;align-items:center}
 .ri .tx{flex:1}.ri small{display:block;color:var(--t2);font-size:13px}
 .ri a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:var(--preto);color:#fff;font-weight:600;text-decoration:none}
+#modal{position:fixed;inset:0;z-index:40;background:rgba(20,20,20,.6);display:none;align-items:center;justify-content:center;padding:16px}
+#modal.on{display:flex}
+#modal .bx{background:#fff;border-radius:16px;max-width:440px;width:100%;padding:18px;border-top:6px solid var(--amarelo);max-height:88vh;overflow:auto}
+#modal h3{font-size:20px;margin:0 0 8px}
+#modal .tx{font-size:15px;color:var(--preto)}
+#modal .tx ul{margin:8px 0;padding-left:20px}
+#modal .tx li{margin:3px 0}
+#modal .bt{display:grid;gap:8px;margin-top:16px}
+#modal .bt button{min-height:52px}
+.finOk{background:#E3F0E6;color:#1D7A3A;border-radius:10px;padding:10px 12px;font-weight:600;margin:12px 0}
 </style>
 <nav id="nav"></nav>
 <div id="ouvir" role="dialog" aria-label="Ouvindo">
@@ -262,6 +274,7 @@ nav button em{position:absolute;top:5px;left:calc(50% + 4px);background:var(--am
   <button type="button" class="btn a" id="ouvOk" style="min-width:160px">Concluir</button>
 </div>
 <div id="toast"></div>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mdT"><div class="bx"><h3 id="mdT"></h3><div class="tx" id="mdX"></div><div class="bt"><button type="button" class="btn a" id="mdOk"></button><button type="button" class="btn" id="mdNo"></button></div></div></div>
 <div id="rel" role="dialog" aria-label="Relatórios enviados"><div class="hdr"><h2>Relatórios enviados</h2><button type="button" id="relX">Fechar</button></div><div class="wrap" id="relL"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
@@ -292,6 +305,12 @@ const slug=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\
 const pct=(a,b)=>b?Math.round(a/b*100):0;
 const plural=(n,s,p)=>n+" "+(n===1?s:p);
 function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._t);t._t=setTimeout(()=>t.style.display="none",3500)}
+let mdRes=null;
+function confirma(tit,html,ok,no){return new Promise(res=>{mdRes=res;$("#mdT").textContent=tit;$("#mdX").innerHTML=html;$("#mdOk").textContent=ok||"Confirmar";$("#mdNo").textContent=no||"Cancelar";$("#modal").classList.add("on");setTimeout(()=>$("#mdOk").focus(),50)})}
+function mdFecha(v){$("#modal").classList.remove("on");const r=mdRes;mdRes=null;if(r)r(v)}
+$("#mdOk").onclick=()=>mdFecha(true);$("#mdNo").onclick=()=>mdFecha(false);
+$("#modal").addEventListener("click",e=>{if(e.target.id==="modal")mdFecha(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#modal").classList.contains("on"))mdFecha(false)});
 function baixa(blob,nome){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 
 let idb=null,mem={};
@@ -379,8 +398,8 @@ async function home(){if(cur){clearTimeout(salvT);await dbPut(cur).catch(()=>{})
 $("#lista").innerHTML=todas.length?todas.map(x=>{const c=contAll(x);const tags=x.eq.map((e,i)=>nomeEq(e,i)).join(", ");return`<div class="li" data-id="${esc(x.id)}"><div class="nt" style="color:${corNota(c.idx)}">${c.idx==null?"–":c.idx.toFixed(1)}</div><div class="tx"><b>${esc(x.geral.num?"Vistoria "+x.geral.num:"Vistoria")}</b> • ${esc(br(x.geral.data))}<small>${esc(plural(x.eq.length,"equipamento","equipamentos"))}: ${esc(tags)}</small><small>${c.tot-c.pend}/${c.tot} respostas${x.concl?" • "+esc(x.concl):""} • ${x.envio?"<b style='color:#1D7A3A'>enviado</b>":"<b style='color:#8A1C0B'>não enviado</b>"}</small></div><button type="button" class="btn p" data-ab>Abrir</button><button type="button" class="del" data-rm>Apagar</button></div>`}).join(""):`<p class="hint">Nenhuma vistoria ainda. Toque em “Nova vistoria”.</p>`;
 const EQ=[];todas.forEach(v=>v.eq.forEach((e,i)=>EQ.push({v,e,i,c:contEq(e)})));
 $("#eqVistSub").textContent=EQ.length?`${EQ.length} equipamento(s) • ${EQ.filter(q=>!q.c.pend).length} com as 28 perguntas respondidas`:"";
-$("#eqVist").innerHTML=EQ.length?EQ.map(({v,e,i,c})=>{const st=v.envio?["Enviado","#E3F0E6","#1D7A3A"]:!c.pend?["Completo","#FFF2CC","#5C4400"]:["Em andamento","#FDE2DD","#8A1C0B"];return`<button type="button" class="eqv" data-v="${esc(v.id)}" data-i="${i}"><div class="nt" style="color:${corNota(c.idx)}">${c.idx==null?"–":c.idx.toFixed(1)}</div><div><b>${esc(nomeEq(e,i))}</b><small>${esc(subEq(e)||"")}${subEq(e)?" • ":""}${esc(v.geral.num?"Vistoria "+v.geral.num:"Vistoria")} • ${esc(br(v.geral.data))}</small><small>${N-c.pend}/${N} respondidas • NC ${c.NC} • I ${c.I}</small></div><span class="tagb" style="background:${st[1]};color:${st[2]}">${st[0]}</span></button>`}).join(""):`<p class="hint">Nenhum equipamento vistoriado ainda.</p>`;
-if(navigator.storage?.estimate){try{const e=await navigator.storage.estimate();$("#stInfo").textContent=`Durante a vistoria, tudo fica salvo neste celular (${(e.usage/1048576).toFixed(1)} MB usados) e funciona sem internet. Ao tocar em “Finalizar e enviar”, o PDF, as fotos e os dados vão para a nuvem da Thunder (Vercel, pasta eletrostatica) e o PDF segue por e-mail.`}catch(_){}}}
+$("#eqVist").innerHTML=EQ.length?EQ.map(({v,e,i,c})=>{const st=v.envio?["Enviado","#E3F0E6","#1D7A3A"]:e.fin?["Finalizado","#FFF2CC","#5C4400"]:["Em andamento","#FDE2DD","#8A1C0B"];return`<button type="button" class="eqv" data-v="${esc(v.id)}" data-i="${i}"><div class="nt" style="color:${corNota(c.idx)}">${c.idx==null?"–":c.idx.toFixed(1)}</div><div><b>${esc(nomeEq(e,i))}</b><small>${esc(subEq(e)||"")}${subEq(e)?" • ":""}${esc(v.geral.num?"Vistoria "+v.geral.num:"Vistoria")} • ${esc(br(v.geral.data))}</small><small>${N-c.pend}/${N} respondidas • NC ${c.NC} • I ${c.I}</small></div><span class="tagb" style="background:${st[1]};color:${st[2]}">${st[0]}</span></button>`}).join(""):`<p class="hint">Nenhum equipamento vistoriado ainda.</p>`;
+if(navigator.storage?.estimate){try{const e=await navigator.storage.estimate();$("#stInfo").textContent=`Durante a vistoria, tudo fica salvo neste celular (${(e.usage/1048576).toFixed(1)} MB usados) e funciona sem internet. Ao tocar em “Finalizar e enviar”, o PDF, as fotos e os dados vão para a nuvem da Thunder (Vercel, pasta eletrostatica). Os relatórios ficam em “Relatórios enviados”.`}catch(_){}}}
 $("#eqVist").addEventListener("click",ev=>{const b=ev.target.closest(".eqv");if(!b)return;cur=todas.find(x=>x.id===b.dataset.v);ei=+b.dataset.i;filt="todos";vai("eqp")});
 let rmArm=null;
 $("#lista").addEventListener("click",async e=>{const row=e.target.closest(".li");if(!row)return;const id=row.dataset.id;
@@ -391,21 +410,35 @@ $("#bBk").onclick=async()=>{const all=await dbAll();baixa(new Blob([JSON.stringi
 $("#fBk").onchange=async e=>{try{const arr=JSON.parse(await e.target.files[0].text());let n=0;for(const o of [].concat(arr))if(o?.id&&(o.eq||o.itens)){await dbPut(migra(o));n++}toast(n+" vistoria(s) restaurada(s).");home()}catch(_){toast("Arquivo de backup inválido.")}e.target.value=""};
 
 function vist(){$("#fGeral").innerHTML=F("geral.num","Nº da inspeção / vistoria")+`<div class="g2"><div>${F("geral.data","Data",{type:"date"})}</div><div>${F("geral.hora","Hora",{type:"time"})}</div></div>`+F("geral.setor","Cliente / unidade / setor")+F("geral.insp","Inspetor / autorização")+F("geral.apr","APR / PT / bloqueio (quando aplicável)");
-$("#eqs").innerHTML=cur.eq.map((e,i)=>{const c=contEq(e);return`<button type="button" class="eqc" data-i="${i}"><div class="nt" style="color:${corNota(c.idx)}">${c.idx==null?"–":c.idx.toFixed(1)}</div><div class="tx"><b>${esc(nomeEq(e,i))}</b> ${subEq(e)?`<span style="color:var(--t2)">${esc(subEq(e))}</span>`:""}<small>${N-c.pend}/${N} respondidas • NC ${c.NC} • I ${c.I}${c.pend?` • <b style="color:#8A1C0B;font-family:Inter;font-size:13px">${c.pend} pendentes</b>`:""}</small><div class="minib">${["B","R","M"].map(k=>`<i style="width:${pct(c[k],N)}%;background:${CD[k].c}"></i>`).join("")}</div></div><span style="font-size:22px">›</span></button>`}).join("")}
+$("#eqs").innerHTML=cur.eq.map((e,i)=>{const c=contEq(e);return`<button type="button" class="eqc" data-i="${i}"><div class="nt" style="color:${corNota(c.idx)}">${c.idx==null?"–":c.idx.toFixed(1)}</div><div class="tx"><b>${esc(nomeEq(e,i))}</b> ${subEq(e)?`<span style="color:var(--t2)">${esc(subEq(e))}</span>`:""}<small>${N-c.pend}/${N} respondidas • NC ${c.NC} • I ${c.I}${c.pend?` • <b style="color:#8A1C0B;font-family:Inter;font-size:13px">${c.pend} pendentes</b>`:""}</small><div class="minib">${["B","R","M"].map(k=>`<i style="width:${pct(c[k],N)}%;background:${CD[k].c}"></i>`).join("")}</div></div><span class="tagb" style="background:${e.fin?"#E3F0E6;color:#1D7A3A":"#FDE2DD;color:#8A1C0B"}">${e.fin?"Finalizado":"Em andamento"}</span><span style="font-size:22px">›</span></button>`}).join("");
+const a=abertoIdx();$("#addEq").textContent=a>=0?`Finalize o ${nomeEq(cur.eq[a],a)} para adicionar outro`:"+ Adicionar equipamento";$("#addEq").classList.toggle("a",a<0)}
 $("#eqs").addEventListener("click",e=>{const b=e.target.closest(".eqc");if(b){ei=+b.dataset.i;filt="todos";vai("eqp")}});
-function addEq(){cur.eq.push(novoEq());ei=cur.eq.length-1;filt="todos";salvar();vai("eqp");setTimeout(()=>$("#k_eq_"+ei+"_tag")?.focus(),250)}
+const abertoIdx=()=>cur.eq.findIndex(e=>!e.fin);
+function addEq(){const a=abertoIdx();if(a>=0){toast(`Finalize primeiro o ${nomeEq(cur.eq[a],a)} para iniciar o próximo.`);ei=a;filt="todos";vai("eqp");return}
+cur.eq.push(novoEq());ei=cur.eq.length-1;filt="todos";salvar();vai("eqp");setTimeout(()=>$("#k_eq_"+ei+"_tag")?.focus(),250)}
 $("#addEq").onclick=addEq;$("#bEqNovo").onclick=addEq;
+function eqFimUI(){const e=E();$("#bEqFin").style.display=e.fin?"none":"";$("#bEqNovo").style.display=e.fin?"":"none";
+$("#eqFimBox").innerHTML=e.fin?`<div class="finOk">✓ Equipamento finalizado${e.finEm?" em "+esc(new Date(e.finEm).toLocaleString("pt-BR")):""}</div>`:""}
+$("#bEqFin").onclick=async()=>{const e=E(),c=contEq(e),nm=nomeEq(e,ei);
+ if(c.pend){const L=REQ.filter(r=>!e.itens[r.n]?.s).map(r=>r.n);
+  const ir=await confirma("Faltam perguntas",`<p><b>${esc(nm)}</b> ainda tem <b>${c.pend}</b> pergunta(s) sem resposta: itens ${L.join(", ")}.</p><p class="hint">Responda todas (use NA quando não se aplicar ou I quando não for possível avaliar) para finalizar o equipamento.</p>`,"Ver pendentes","Fechar");
+  if(ir){filt="pend";renderFilt();renderItens();$("#filt").scrollIntoView({behavior:"smooth"})}return}
+ const av=[];if(!e.tag)av.push("Equipamento sem TAG.");if(c.semEv)av.push(`${c.semEv} item(ns) sem evidência.`);if(c.semCd)av.push(`${c.semCd} item(ns) sem condição/nota.`);if(!e.foto)av.push("Sem foto geral do equipamento.");
+ const ok=await confirma("Finalizar este equipamento?",`<p><b>${esc(nm)}</b>${subEq(e)?" • "+esc(subEq(e)):""}</p><ul><li>28/28 perguntas respondidas</li><li>Nota: <b style="color:${corNota(c.idx)}">${c.idx==null?"–":c.idx.toFixed(1)}</b> (${classif(c.idx)[0]})</li><li>Bom ${c.B} • Regular ${c.R} • Ruim ${c.M}</li><li>NC ${c.NC} • I ${c.I} • NA ${c.NA}</li></ul>${av.length?`<p class="warn">Atenção:<br>${av.map(esc).join("<br>")}</p>`:""}<p class="hint">Depois de finalizar, você poderá iniciar o próximo equipamento.</p>`,"Sim, finalizar equipamento","Voltar e revisar");
+ if(!ok)return;e.fin=true;e.finEm=Date.now();salvar();eqFimUI();vist();nav();
+ const prox=await confirma("Equipamento finalizado ✓",`<p><b>${esc(nm)}</b> foi finalizado e salvo neste celular.</p><p>O que deseja fazer agora?</p>`,"+ Iniciar próximo equipamento","Ir para o resultado da vistoria");
+ if(prox)addEq();else vai("fim")};
 $("#bEqRes").onclick=()=>vai("fim");
 
 const eqLbl=()=>`Equipamento ${ei+1} de ${cur.eq.length}<label class="tit"><input id="eqTit" data-k="eq.${ei}.nome" value="${esc(E().nome||"")}" placeholder="Toque para dar o nome" aria-label="Nome do equipamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></label>`;
 function eqp(){const e=E(),p=`eq.${ei}`;$("#eqLbl").innerHTML=eqLbl();$("#eqAnt").disabled=ei===0;$("#eqProx").disabled=ei===cur.eq.length-1;
 $("#fEq").innerHTML=F(p+".nome","Nome do equipamento / onde fica (ex.: Elevador de canecas – Moega 2)")+`<div class="g2"><div>${F(p+".tag","TAG",{cap:1})}</div><div>${F(p+".equip","Equipamento")}</div></div>`+F(p+".prod","Produto / condição operacional")+F(p+".area","Classificação de área / referência")+`<div class="foto1" id="fotoGeral"></div>`;
-fotoGeral();$("#obsEq").value=e.obs||"";$("#bEqDel").style.display=cur.eq.length>1?"":"none";sumEq();renderFilt();renderItens()}
+fotoGeral();$("#obsEq").value=e.obs||"";$("#bEqDel").style.display=cur.eq.length>1?"":"none";sumEq();renderFilt();renderItens();eqFimUI()}
 function fotoGeral(){const e=E();$("#fotoGeral").innerHTML=(e.foto?`<img src="${e.foto}" alt="Vista geral">`:"")+`<label class="cam" style="margin-top:10px;width:100%">${CAM}${e.foto?"Trocar foto geral do equipamento":"Foto geral do equipamento"}<input type="file" accept="image/*" capture="environment" id="inGeral"></label>`}
 $("#fEq").addEventListener("change",async ev=>{if(ev.target.id!=="inGeral")return;try{E().foto=await reduz(ev.target.files[0],E().tag);salvar();fotoGeral()}catch(_){toast("Não foi possível ler a imagem.")}});
 $("#obsEq").addEventListener("input",ev=>{E().obs=ev.target.value;salvar()});
 $("#eqAnt").onclick=()=>{if(ei>0){ei--;filt="todos";vai("eqp")}};
-$("#eqProx").onclick=()=>{if(ei<cur.eq.length-1){ei++;filt="todos";vai("eqp")}};
+$("#eqProx").onclick=()=>{if(ei<cur.eq.length-1){if(!E().fin){toast("Finalize este equipamento antes de passar para o próximo.");return}ei++;filt="todos";vai("eqp")}};
 let delArm=false;
 $("#bEqDel").onclick=()=>{if(!delArm){delArm=true;$("#bEqDel").textContent="Toque de novo para confirmar a remoção";setTimeout(()=>{delArm=false;$("#bEqDel").textContent="Remover este equipamento"},5000);return}
 delArm=false;$("#bEqDel").textContent="Remover este equipamento";cur.eq.splice(ei,1);ei=Math.max(0,ei-1);salvar();toast("Equipamento removido.");vai("vist")};
@@ -425,7 +458,7 @@ ${x.f?.length?`<div class="ths">${x.f.map((s,i)=>`<figure><img src="${s}" alt="I
 ${alertas(x).map(a=>`<p class="warn">! ${esc(a)}</p>`).join("")}</div>`}
 function renderItens(){let h="",lg="";REQ.filter(mostra).forEach(r=>{if(r.g!==lg){h+=`<p class="grp">${esc(r.g)}</p>`;lg=r.g}h+=itemHTML(r)});$("#itens").innerHTML=h||`<p class="hint">Nenhuma pergunta neste filtro.</p>`}
 function rItem(n){const el=$("#it"+n);if(el)el.outerHTML=itemHTML(REQ[n-1])}
-function mudou(n){salvar();rItem(n);sumEq();renderFilt();topo();nav()}
+function mudou(n){const e=E();if(e.fin&&contEq(e).pend){e.fin=false;e.finEm=null;eqFimUI();toast("Uma pergunta ficou sem resposta: o equipamento voltou para “em andamento”.")}salvar();rItem(n);sumEq();renderFilt();topo();nav()}
 $("#itens").addEventListener("click",ev=>{const card=ev.target.closest(".it");if(!card)return;const n=+card.dataset.n;const b=ev.target.closest("button");if(!b)return;const e=E(),x=it(e,n);
 if(b.dataset.s){x.s=x.s===b.dataset.s?"":b.dataset.s;if(x.s==="NA"){x.cd="";x.nota=null}}
 else if(b.dataset.c){if(x.cd===b.dataset.c){x.cd="";x.nota=null}else setCd(x,b.dataset.c)}
@@ -552,7 +585,9 @@ async function gerarPDF(){
   d.text(`Thunder • Vistoria ${G.num||"-"} • ${br(G.data)} • gerado em ${gerado}`,M,292);d.text(`Página ${p} de ${np}`,W-M,292,{align:"right"})}
  return d.output("blob")}
 
-$("#bPdf").onclick=async()=>{const b=$("#bPdf");b.disabled=true;b.textContent="Gerando…";try{baixa(await gerarPDF(),nomePDF())}catch(e){toast(e.message||"Erro ao gerar PDF.")}b.disabled=false;b.textContent="Baixar PDF"};
+$("#bPdf").onclick=async()=>{const b=$("#bPdf");const ab=abertoIdx();
+ if(!await confirma("Salvar o PDF neste aparelho?",`<p>Arquivo: <b>${esc(nomePDF())}</b></p>${ab>=0?`<p class="warn">Atenção: ${esc(nomeEq(cur.eq[ab],ab))} ainda não foi finalizado. O PDF sairá com a vistoria incompleta.</p>`:""}<p class="hint">O PDF vai para a pasta Downloads do aparelho.</p>`,"Sim, salvar PDF","Cancelar"))return;
+ b.disabled=true;b.textContent="Gerando…";try{baixa(await gerarPDF(),nomePDF())}catch(e){toast(e.message||"Erro ao gerar PDF.")}b.disabled=false;b.textContent="Baixar PDF"};
 $("#bShare").onclick=async()=>{const b=$("#bShare");b.disabled=true;b.textContent="Gerando…";try{const blob=await gerarPDF();const f=new File([blob],nomePDF(),{type:"application/pdf"});if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f],title:nomePDF(),text:"Checklist eletricidade estática"});else{baixa(blob,nomePDF());toast("Compartilhar não disponível: o PDF foi baixado.")}}catch(e){if(e?.name!=="AbortError")toast(e.message||"Erro ao compartilhar.")}b.disabled=false;b.textContent="Compartilhar PDF"};
 
 function todasFotos(){const L=[];cur.eq.forEach((e,i)=>{if(e.foto)L.push([nomeGeral(e,i),e.foto]);REQ.forEach(r=>(e.itens[r.n]?.f||[]).forEach((s,k)=>L.push([nomeFoto(e,i,r.n,k),s])))});return L}
@@ -568,13 +603,16 @@ const paraBlob=s=>fetch(s).then(r=>r.blob());
 function subir(path,blob,ct){if(!window.VB)throw new Error("Componente de envio não carregou. Recarregue o app.");return window.VB.upload("eletrostatica/"+path,blob,{access:"public",handleUploadUrl:"/api/upload",clientPayload:JSON.stringify({codigo:codigo()}),contentType:ct,multipart:blob.size>8e6})}
 function resumoEnvio(){const c=contAll();const[cl]=classif(c.idx);const G=cur.geral;return{id:cur.id,tag:cur.eq.map((e,i)=>nomeEq(e,i)).join(", "),equip:plural(cur.eq.length,"equipamento","equipamentos"),num:G.num||"",data:br(G.data),setor:G.setor||"",insp:G.insp||"",nota:c.idx==null?"-":c.idx.toFixed(1),classe:cl,bom:`${pct(c.B,c.qn)}% (${c.B})`,reg:`${pct(c.R,c.qn)}% (${c.R})`,ruim:`${pct(c.M,c.qn)}% (${c.M})`,desvio:`${pct(c.dsv,c.aval)}% (${c.dsv})`,pend:c.pend,concl:cur.concl||"",equipamentos:cur.eq.map(e=>{const k=contEq(e);return{tag:e.tag,equip:e.equip,nota:k.idx==null?null:+k.idx.toFixed(1),B:k.B,R:k.R,M:k.M,NC:k.NC,I:k.I,pend:k.pend}}),enviado:new Date().toISOString()}}
 function stEnv(h){const e=$("#envSt");e.style.display=h?"block":"none";e.innerHTML=h||""}
-function stSalvo(){if(!cur?.envio){stEnv("");return}const v=cur.envio;const alt=cur.upd>v.em+3000;const em={enviado:"PDF enviado por e-mail para Daiane e Edcarlos.",nao_configurado:"E-mail automático ainda não configurado: o PDF ficou salvo na nuvem.",falhou:"O e-mail falhou, mas o PDF ficou salvo na nuvem."}[v.email]||"";
+function stSalvo(){if(!cur?.envio){stEnv("");return}const v=cur.envio;const alt=cur.upd>v.em+3000;const em={enviado:"PDF enviado por e-mail para Daiane e Edcarlos.",nao_configurado:"Relatório salvo na nuvem. Veja em “Relatórios enviados”, na tela Início.",falhou:"Relatório salvo na nuvem. Veja em “Relatórios enviados”, na tela Início."}[v.email]||"";
  stEnv(`<b style="color:var(--ok)">✓ Enviado em ${esc(new Date(v.em).toLocaleString("pt-BR"))}</b><br><span class="hint">${esc(em)}</span>${/^https:\/\//.test(v.pdfUrl)?`<br><a href="${esc(v.pdfUrl)}" target="_blank" rel="noopener" style="color:var(--preto);font-weight:600">Abrir PDF salvo na nuvem</a>`:""}${alt?`<p class="warn">Houve alterações depois do envio. Toque em “Finalizar e enviar” de novo para atualizar.</p>`:""}`)}
 let enviando=false,armado=false;
 $("#bEnv").onclick=async()=>{if(enviando)return;const bt=$("#bEnv");
  if(!codigo()){toast("Digite o código da equipe na tela Início.");vai("home");setTimeout(()=>$("#cod").focus(),300);return}
  if(!navigator.onLine){toast("Sem internet agora. A vistoria está salva no celular; envie quando tiver sinal.");return}
- const c=contAll();if(c.pend&&!armado){armado=true;bt.textContent=`${c.pend} pendente(s). Tocar de novo para enviar assim`;setTimeout(()=>{armado=false;bt.textContent="Finalizar e enviar"},6000);return}
+ const ab=abertoIdx();if(ab>=0){await confirma("Equipamento não finalizado",`<p><b>${esc(nomeEq(cur.eq[ab],ab))}</b> ainda não foi finalizado.</p><p class="hint">Finalize todos os equipamentos antes de finalizar a vistoria.</p>`,"Ir para o equipamento","Fechar")&&(ei=ab,filt="todos",vai("eqp"));return}
+ const c=contAll();const[cl]=classif(c.idx);const av=[];if(!cur.geral.num)av.push("Sem nº da inspeção.");if(!cur.concl)av.push("Conclusão da vistoria não marcada.");if(!cur.sig)av.push("Sem assinatura do inspetor.");
+ const okEnv=await confirma(cur.envio?"Enviar a vistoria de novo?":"Finalizar a vistoria?",`<p><b>${esc(cur.geral.num?"Vistoria "+cur.geral.num:"Vistoria")}</b> • ${esc(br(cur.geral.data))}</p><ul><li>${plural(cur.eq.length,"equipamento finalizado","equipamentos finalizados")}: ${esc(cur.eq.map((e,i)=>nomeEq(e,i)).join(", "))}</li><li>Nota geral: <b style="color:${corNota(c.idx)}">${c.idx==null?"–":c.idx.toFixed(1)}</b> (${cl})</li><li>NC ${c.NC} • I ${c.I}</li><li>Conclusão: ${esc(cur.concl||"não marcada")}</li></ul>${av.length?`<p class="warn">Atenção:<br>${av.map(esc).join("<br>")}</p>`:""}<p class="hint">O PDF, as fotos e os dados serão salvos na nuvem da Thunder de uma vez só. Mantenha o app aberto até aparecer “Enviado”.</p>`,"Sim, finalizar e salvar","Voltar e revisar");
+ if(!okEnv)return;
  armado=false;enviando=true;bt.disabled=true;bt.textContent="Enviando…";
  const pasta=pastaNome(),fotos=todasFotos();const tot=fotos.length+4;let k=0;
  const pr=t=>stEnv(`<b>Enviando…</b> ${esc(t)} <span class="hint">(não feche o app)</span><div class="pb"><i style="width:${Math.round(k/tot*100)}%"></i></div>`);
@@ -585,7 +623,7 @@ $("#bEnv").onclick=async()=>{if(enviando)return;const bt=$("#bEnv");
   const R=resumoEnvio();await subir(`${pasta}/resumo.json`,new Blob([JSON.stringify(R)],{type:"application/json"}),"application/json");k++;
   pr("PDF");const nome=nomePDF();const rp=await subir(`${pasta}/${nome}`,pdf,"application/pdf");k++;
   pr("e-mail");let em={};try{em=await(await fetch("/api/finalizar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({codigo:codigo(),pdfUrl:rp.url,pdfNome:nome,pdfBytes:pdf.size,resumo:R,pastaUrl:location.origin})})).json()}catch(_){em={email:"falhou"}}
-  cur.envio={em:Date.now(),pasta,pdfUrl:rp.url,email:em.email||"falhou"};cur.upd=cur.envio.em;await dbPut(cur).catch(()=>{});stSalvo();toast("Vistoria enviada e salva na nuvem.")}
+  cur.envio={em:Date.now(),pasta,pdfUrl:rp.url,email:em.email||"falhou"};cur.upd=cur.envio.em;await dbPut(cur).catch(()=>{});stSalvo();toast("Vistoria finalizada e salva na nuvem.")}
  catch(e){const m=String(e?.message||"");stEnv(`<b style="color:#8A1C0B">Não foi possível enviar.</b> ${esc(/token|código|401|invalid/i.test(m)?"Confira o código da equipe na tela Início.":m||"Verifique a internet.")}<br><span class="hint">A vistoria continua salva neste celular. Tente de novo quando tiver sinal.</span>`)}
  enviando=false;bt.disabled=false;bt.textContent="Finalizar e enviar"};
 
