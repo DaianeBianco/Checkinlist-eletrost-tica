@@ -59,7 +59,7 @@ h2.tt{font-size:26px;margin:18px 0 4px}
 #prog i{display:block;height:100%}
 </style>
 <header id="top">
-  <div class="r"><img src="logo-branco.png" alt="Thunder"><div class="tt" id="tt"><b>Checklist</b>Eletricidade estática</div></div>
+  <div class="r"><button type="button" id="bVoltar" aria-label="Voltar" style="display:none;background:transparent;color:#FFC22F;min-height:40px;padding:0 8px 0 0;font-size:15px">‹ Voltar</button><img src="logo-branco.png" alt="Thunder"><div class="tt" id="tt"><b>Checklist</b>Eletricidade estática</div></div>
   <div id="prog"></div>
 </header>
 
@@ -149,6 +149,7 @@ h2.tt{font-size:26px;margin:18px 0 4px}
 .fimEq button{min-height:52px;border:1px solid var(--preto)}
 </style>
 <div class="view" id="v-eqp"><div class="wrap">
+  <button type="button" class="btn w100" id="bEqVolta" style="margin-top:12px;min-height:46px">‹ Voltar para a lista de equipamentos</button>
   <div class="eqnav"><button type="button" id="eqAnt" aria-label="Equipamento anterior">‹</button><div id="eqLbl"></div><button type="button" id="eqProx" aria-label="Próximo equipamento">›</button></div>
   <div class="card" id="fEq"></div>
   <div class="sum" id="sumEq"></div>
@@ -291,7 +292,7 @@ const dbAll=()=>idb?tx("readonly",s=>s.getAll()):Promise.resolve(Object.values(m
 const dbPut=o=>idb?tx("readwrite",s=>s.put(o)):(mem[o.id]=o,Promise.resolve());
 const dbDel=id=>idb?tx("readwrite",s=>s.delete(id)):(delete mem[id],Promise.resolve());
 
-const novoEq=()=>({id:uid(),tag:"",equip:"",prod:"",area:"",foto:null,itens:{},desvA:{},desv:[],obs:""});
+const novoEq=()=>({id:uid(),nome:"",tag:"",equip:"",prod:"",area:"",foto:null,itens:{},desvA:{},desv:[],obs:""});
 const nova=()=>({id:uid(),v:2,upd:Date.now(),geral:{num:"",data:hoje(),hora:agora(),setor:"",insp:"",apr:""},eq:[novoEq()],concl:"",fund:"",fin:{},sig:""});
 function migra(o){if(o.v===2)return o;const I=o.ident||{};return{id:o.id,v:2,upd:o.upd,geral:{num:I.num||"",data:I.data||hoje(),hora:I.hora||"",setor:I.setor||"",insp:I.insp||"",apr:I.apr||""},eq:[{id:uid(),tag:I.tag||"",equip:I.equip||"",prod:I.prod||"",area:I.area||"",foto:o.foto||null,itens:o.itens||{},desvA:o.desvA||{},desv:o.desv||[],obs:o.obs||""}],concl:o.concl||"",fund:o.fund||"",fin:o.fin||{},sig:o.sig||"",envio:o.envio}}
 let cur=null,todas=[],aba="home",ei=0,filt="todos",salvT;
@@ -300,7 +301,8 @@ function salvar(){if(!cur)return;cur.upd=Date.now();clearTimeout(salvT);salvT=se
 const it=(e,n)=>e.itens[n]??={s:"",ev:"",cd:"",nota:null,f:[]};
 const getK=k=>k.split(".").reduce((o,p)=>o?.[p],cur);
 function setK(k,v){const p=k.split(".");let o=cur;p.slice(0,-1).forEach(x=>{o[x]??={};o=o[x]});o[p.at(-1)]=v}
-const nomeEq=(e,i)=>e.tag||e.equip||`Equipamento ${i+1}`;
+const nomeEq=(e,i)=>e.nome||e.tag||e.equip||`Equipamento ${i+1}`;
+const subEq=e=>[e.nome&&e.tag?e.tag:"",e.equip&&(e.nome||e.tag)?e.equip:""].filter(Boolean).join(" • ");
 
 function contEq(e){const c={C:0,NC:0,I:0,NA:0,pend:0,semEv:0,B:0,R:0,M:0,semCd:0,soma:0,qn:0};REQ.forEach(r=>{const x=e.itens[r.n];if(!x?.s){c.pend++;return}c[x.s]++;if(!x.ev?.trim())c.semEv++;if(x.s!=="NA"){if(x.cd){c[x.cd]++;c.soma+=x.nota??CD[x.cd].def;c.qn++}else c.semCd++}});c.idx=c.qn?c.soma/c.qn:null;c.dsv=c.NC+c.I;c.aval=c.C+c.NC+c.I;return c}
 function contAll(v=cur){const t={C:0,NC:0,I:0,NA:0,pend:0,semEv:0,B:0,R:0,M:0,semCd:0,soma:0,qn:0};v.eq.forEach(e=>{const c=contEq(e);for(const k in t)t[k]+=c[k]});t.idx=t.qn?t.soma/t.qn:null;t.dsv=t.NC+t.I;t.aval=t.C+t.NC+t.I;t.tot=v.eq.length*N;return t}
@@ -309,7 +311,7 @@ const corNota=v=>classif(v)[1];
 
 function F(k,l,o={}){const id="k_"+k.replace(/\./g,"_");const v=esc(getK(k)??"");const inp=o.ta?`<textarea id="${id}" data-k="${k}">${v}</textarea>`:`<input id="${id}" data-k="${k}" type="${o.type||"text"}" value="${v}" ${o.cap?'autocapitalize="characters"':""}>`;
 return`<label class="l" for="${id}">${l}</label><div class="fld">${inp}${o.type?"":`<button type="button" class="mic" data-mic="${id}" aria-label="Falar ${esc(l)}">${MIC}</button>`}</div>`}
-document.addEventListener("input",e=>{const k=e.target.dataset?.k;if(k&&cur){setK(k,e.target.value);salvar();topo();if(/^eq\.\d+\.(tag|equip)$/.test(k))$("#eqLbl").innerHTML=eqLbl()}});
+document.addEventListener("input",e=>{const k=e.target.dataset?.k;if(k&&cur){setK(k,e.target.value);salvar();topo();if(/^eq\.\d+\.(nome|tag|equip)$/.test(k))$("#eqLbl").innerHTML=eqLbl()}});
 
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null,ouvCb=null,ouvFinal="";
@@ -358,7 +360,10 @@ $("#prog").innerHTML=[["C","#1D7A3A"],["NC","#C1121F"],["I","#E07B00"],["NA","#8
 const ABAS=[["home","Início",'<path d="M3 11l9-7 9 7v9H3z"/>'],["vist","Vistoria",'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'],["eqp","Perguntas",'<path d="M4 6l2 2 3-3M4 13l2 2 3-3M12 7h8M12 14h8M12 20h8"/>'],["desv","Desvios",'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>'],["fim","Resultado",'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>']];
 function nav(){let pe=0,nd=0;if(cur){pe=contEq(E()).pend;nd=cur.eq.reduce((s,e)=>s+listaDesvEq(e).length,0)}
 $("#nav").innerHTML=ABAS.map(([k,l,ic])=>{let b="";if(k==="eqp"&&pe)b=`<em>${pe}</em>`;if(k==="desv"&&nd)b=`<em>${nd}</em>`;return`<button type="button" data-a="${k}" class="${aba===k?"on":""}" ${!cur&&k!=="home"?"disabled":""}><svg viewBox="0 0 24 24">${ic}</svg>${l}${b}</button>`}).join("")}
-function vai(k){if(!cur&&k!=="home")return;aba=k;document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+k));scrollTo(0,0);({home,vist,eqp,desv,fim})[k]();topo();nav()}
+function vai(k,pop){if(!cur&&k!=="home")return;if(!pop&&k!==aba){try{history.pushState({k},"","#"+k)}catch(_){}}aba=k;$("#bVoltar").style.display=k==="home"?"none":"";document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+k));scrollTo(0,0);({home,vist,eqp,desv,fim})[k]();topo();nav()}
+window.addEventListener("popstate",ev=>{const k=ev.state?.k||"home";vai(cur||k==="home"?k:"home",true)});
+$("#bVoltar").onclick=()=>{if(history.state?.k)history.back();else vai(aba==="eqp"?"vist":"home",true)};
+$("#bEqVolta").onclick=()=>vai("vist");
 $("#nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b&&!b.disabled)vai(b.dataset.a)});
 
 async function home(){todas=(await dbAll().catch(()=>[])).map(migra).sort((a,b)=>b.upd-a.upd);
@@ -373,7 +378,7 @@ $("#bBk").onclick=async()=>{const all=await dbAll();baixa(new Blob([JSON.stringi
 $("#fBk").onchange=async e=>{try{const arr=JSON.parse(await e.target.files[0].text());let n=0;for(const o of [].concat(arr))if(o?.id&&(o.eq||o.itens)){await dbPut(migra(o));n++}toast(n+" vistoria(s) restaurada(s).");home()}catch(_){toast("Arquivo de backup inválido.")}e.target.value=""};
 
 function vist(){$("#fGeral").innerHTML=F("geral.num","Nº da inspeção / vistoria")+`<div class="g2"><div>${F("geral.data","Data",{type:"date"})}</div><div>${F("geral.hora","Hora",{type:"time"})}</div></div>`+F("geral.setor","Cliente / unidade / setor")+F("geral.insp","Inspetor / autorização")+F("geral.apr","APR / PT / bloqueio (quando aplicável)");
-$("#eqs").innerHTML=cur.eq.map((e,i)=>{const c=contEq(e);return`<button type="button" class="eqc" data-i="${i}"><div class="nt" style="color:${corNota(c.idx)}">${c.idx==null?"–":c.idx.toFixed(1)}</div><div class="tx"><b>${esc(nomeEq(e,i))}</b> ${e.tag&&e.equip?`<span style="color:var(--t2)">${esc(e.equip)}</span>`:""}<small>${N-c.pend}/${N} respondidas • NC ${c.NC} • I ${c.I}${c.pend?` • <b style="color:#8A1C0B;font-family:Inter;font-size:13px">${c.pend} pendentes</b>`:""}</small><div class="minib">${["B","R","M"].map(k=>`<i style="width:${pct(c[k],N)}%;background:${CD[k].c}"></i>`).join("")}</div></div><span style="font-size:22px">›</span></button>`}).join("")}
+$("#eqs").innerHTML=cur.eq.map((e,i)=>{const c=contEq(e);return`<button type="button" class="eqc" data-i="${i}"><div class="nt" style="color:${corNota(c.idx)}">${c.idx==null?"–":c.idx.toFixed(1)}</div><div class="tx"><b>${esc(nomeEq(e,i))}</b> ${subEq(e)?`<span style="color:var(--t2)">${esc(subEq(e))}</span>`:""}<small>${N-c.pend}/${N} respondidas • NC ${c.NC} • I ${c.I}${c.pend?` • <b style="color:#8A1C0B;font-family:Inter;font-size:13px">${c.pend} pendentes</b>`:""}</small><div class="minib">${["B","R","M"].map(k=>`<i style="width:${pct(c[k],N)}%;background:${CD[k].c}"></i>`).join("")}</div></div><span style="font-size:22px">›</span></button>`}).join("")}
 $("#eqs").addEventListener("click",e=>{const b=e.target.closest(".eqc");if(b){ei=+b.dataset.i;filt="todos";vai("eqp")}});
 function addEq(){cur.eq.push(novoEq());ei=cur.eq.length-1;filt="todos";salvar();vai("eqp");setTimeout(()=>$("#k_eq_"+ei+"_tag")?.focus(),250)}
 $("#addEq").onclick=addEq;$("#bEqNovo").onclick=addEq;
@@ -381,7 +386,7 @@ $("#bEqRes").onclick=()=>vai("fim");
 
 const eqLbl=()=>`Equipamento ${ei+1} de ${cur.eq.length}<b>${esc(nomeEq(E(),ei))}</b>`;
 function eqp(){const e=E(),p=`eq.${ei}`;$("#eqLbl").innerHTML=eqLbl();$("#eqAnt").disabled=ei===0;$("#eqProx").disabled=ei===cur.eq.length-1;
-$("#fEq").innerHTML=`<div class="g2"><div>${F(p+".tag","TAG",{cap:1})}</div><div>${F(p+".equip","Equipamento")}</div></div>`+F(p+".prod","Produto / condição operacional")+F(p+".area","Classificação de área / referência")+`<div class="foto1" id="fotoGeral"></div>`;
+$("#fEq").innerHTML=F(p+".nome","Nome do equipamento / onde fica (ex.: Elevador de canecas – Moega 2)")+`<div class="g2"><div>${F(p+".tag","TAG",{cap:1})}</div><div>${F(p+".equip","Equipamento")}</div></div>`+F(p+".prod","Produto / condição operacional")+F(p+".area","Classificação de área / referência")+`<div class="foto1" id="fotoGeral"></div>`;
 fotoGeral();$("#obsEq").value=e.obs||"";$("#bEqDel").style.display=cur.eq.length>1?"":"none";sumEq();renderFilt();renderItens()}
 function fotoGeral(){const e=E();$("#fotoGeral").innerHTML=(e.foto?`<img src="${e.foto}" alt="Vista geral">`:"")+`<label class="cam" style="margin-top:10px;width:100%">${CAM}${e.foto?"Trocar foto geral do equipamento":"Foto geral do equipamento"}<input type="file" accept="image/*" capture="environment" id="inGeral"></label>`}
 $("#fEq").addEventListener("change",async ev=>{if(ev.target.id!=="inGeral")return;try{E().foto=await reduz(ev.target.files[0],E().tag);salvar();fotoGeral()}catch(_){toast("Não foi possível ler a imagem.")}});
@@ -421,7 +426,7 @@ $("#itens").addEventListener("change",async ev=>{if(!ev.target.matches("[data-ph
 
 function listaDesvEq(e){const a=REQ.filter(r=>{const x=e.itens[r.n];return x&&(["NC","I"].includes(x.s)||x.cd==="M")}).map(r=>{const x=e.itens[r.n];return{k:"a"+r.n,n:r.n,tit:`Item ${r.n} – ${r.t}`,x,o:e.desvA[r.n]??={}}});return a.concat((e.desv||[]).map((o,i)=>({k:"m"+i,o,m:i})))}
 function campoD(id,f,l,v,ta){return`<label class="l" for="${id}">${l}</label><div class="fld">${ta?`<textarea id="${id}" data-dk="${f}">${esc(v)}</textarea>`:`<input id="${id}" data-dk="${f}" value="${esc(v)}">`}<button type="button" class="mic" data-mic="${id}" aria-label="Falar">${MIC}</button></div>`}
-function desv(){$("#desv").innerHTML=cur.eq.map((e,ix)=>{const L=listaDesvEq(e);return`<h3 style="font-size:19px;margin:22px 0 2px">${esc(nomeEq(e,ix))}${e.tag&&e.equip?` <span style="font-family:Inter;font-size:14px;color:var(--t2);font-weight:500">${esc(e.equip)}</span>`:""}</h3><p class="hint" style="margin:0">${plural(L.length,"desvio","desvios")}</p>`+
+function desv(){$("#desv").innerHTML=cur.eq.map((e,ix)=>{const L=listaDesvEq(e);return`<h3 style="font-size:19px;margin:22px 0 2px">${esc(nomeEq(e,ix))}${subEq(e)?` <span style="font-family:Inter;font-size:14px;color:var(--t2);font-weight:500">${esc(subEq(e))}</span>`:""}</h3><p class="hint" style="margin:0">${plural(L.length,"desvio","desvios")}</p>`+
 L.map(d=>{const id=`dv_${ix}_${d.k}`;return`<div class="card" data-e="${ix}" data-k="${d.k}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${d.n?esc(d.tit):"Desvio manual"}</b>${d.m!=null?`<button type="button" class="del" data-del>Remover</button>`:""}</div>
 ${d.n?`<p class="hint">${d.x.s?`<b>${d.x.s}</b>`:""}${d.x.cd?` • ${CD[d.x.cd].l} (nota ${d.x.nota??CD[d.x.cd].def})`:""} • ${esc(d.x.ev||"sem evidência")}${d.x.f?.length?` • ${plural(d.x.f.length,"foto","fotos")}`:""}</p>`:campoD(id+"_item","item","Item / desvio",d.o.item)}
 ${campoD(id+"_acao","acao","Ação / medida provisória",d.o.acao,1)}<div class="g2"><div>${campoD(id+"_resp","resp","Responsável",d.o.resp)}</div><div><label class="l">Prazo</label><input type="date" data-dk="prazo" value="${esc(d.o.prazo)}"></div></div>
@@ -440,7 +445,7 @@ $("#res").innerHTML=`<div class="top"><div class="idx">${c.idx==null?"–":c.idx
 <div class="stk">${["B","R","M"].map(k=>`<i style="width:${pct(c[k],c.qn)}%;background:${CD[k].c}"></i>`).join("")}</div>
 <div class="kp"><div>Bom<b>${pct(c.B,c.qn)}% <i>${plural(c.B,"item","itens")}</i></b></div><div>Regular<b>${pct(c.R,c.qn)}% <i>${plural(c.R,"item","itens")}</i></b></div><div>Ruim<b>${pct(c.M,c.qn)}% <i>${plural(c.M,"item","itens")}</i></b></div><div>Com desvio (NC + I)<b>${pct(c.dsv,c.aval)}% <i>${plural(c.dsv,"item","itens")}</i></b></div><div>Conformes<b>${pct(c.C,c.aval)}% <i>${plural(c.C,"item","itens")}</i></b></div><div>Não aplicáveis<b>${c.NA} <i>${c.NA===1?"item":"itens"}</i></b></div></div>
 <p style="font-size:12.5px;color:#BFBFBF;margin:10px 0 0">Nota geral = média das notas de todos os itens com nota, em todos os equipamentos (NA fora da conta). % de condição sobre itens com nota; % de desvio e conformes sobre itens C, NC e I.</p>`;
-$("#porEq").innerHTML=cur.eq.map((e,i)=>{const k=contEq(e);return`<div class="req"><div><b>${esc(nomeEq(e,i))}</b> <span style="color:var(--t2);font-size:14px">${esc(e.tag?e.equip:"")}</span><div class="minib" style="height:10px">${["B","R","M"].map(q=>`<i style="width:${pct(k[q],k.qn)}%;background:${CD[q].c}"></i>`).join("")}</div></div><div class="n" style="color:${corNota(k.idx)}">${k.idx==null?"–":k.idx.toFixed(1)}</div><small>Bom ${k.B} • Regular ${k.R} • Ruim ${k.M} • NC ${k.NC} • I ${k.I}${k.pend?` • <b style="color:#8A1C0B">${k.pend} pendentes</b>`:""}</small></div>`}).join("");
+$("#porEq").innerHTML=cur.eq.map((e,i)=>{const k=contEq(e);return`<div class="req"><div><b>${esc(nomeEq(e,i))}</b> <span style="color:var(--t2);font-size:14px">${esc(subEq(e))}</span><div class="minib" style="height:10px">${["B","R","M"].map(q=>`<i style="width:${pct(k[q],k.qn)}%;background:${CD[q].c}"></i>`).join("")}</div></div><div class="n" style="color:${corNota(k.idx)}">${k.idx==null?"–":k.idx.toFixed(1)}</div><small>Bom ${k.B} • Regular ${k.R} • Ruim ${k.M} • NC ${k.NC} • I ${k.I}${k.pend?` • <b style="color:#8A1C0B">${k.pend} pendentes</b>`:""}</small></div>`}).join("");
 const semTag=cur.eq.filter(e=>!e.tag).length,cr=temCrit();
 const L=[[!c.pend,c.pend?`${c.pend} pergunta(s) sem resposta`:"Todas as perguntas respondidas"],[!c.semEv,c.semEv?`${c.semEv} item(ns) sem evidência`:"Todos os itens com evidência"],[!c.semCd,c.semCd?`${c.semCd} item(ns) sem condição/nota`:"Todos os itens com condição e nota"],[!semTag,semTag?`${semTag} equipamento(s) sem TAG`:"Todos os equipamentos com TAG"],[!c.NC,c.NC?`${c.NC} item(ns) não conforme(s)`:"Nenhum item não conforme"],[!c.I,c.I?`${c.I} item(ns) inconclusivo(s)`:"Nenhum item inconclusivo"],[!cr,cr?"Há desvio crítico":"Nenhum desvio crítico"]];
 $("#chk").innerHTML=L.map(([ok,t])=>`<li class="${ok?"ok":""}">${ok?"✓":"!"} ${esc(t)}</li>`).join("");
@@ -480,7 +485,7 @@ async function gerarPDF(){
  const barra=(x,yy,w,k)=>{let xx=x;if(k.qn){["B","R","M"].forEach(q=>{const ww=w*k[q]/k.qn;if(ww){d.setFillColor(...RGB[q]);d.rect(xx,yy,ww,4.5,"F");xx+=ww}})}else{d.setFillColor(230,230,230);d.rect(x,yy,w,4.5,"F")}};
 
  sec("Identificação da vistoria");
- tab({body:[["Nº da inspeção / data / hora",[G.num,br(G.data),G.hora].filter(Boolean).join("  •  ")],["Cliente / unidade / setor",G.setor||""],["Inspetor / autorização",G.insp||""],["APR / PT / bloqueio",G.apr||""],["Equipamentos vistoriados",cur.eq.map((e,i)=>nomeEq(e,i)+(e.tag&&e.equip?" ("+e.equip+")":"")).join("; ")]],columnStyles:{0:{cellWidth:62,fontStyle:"bold",fillColor:[243,243,243]}}});
+ tab({body:[["Nº da inspeção / data / hora",[G.num,br(G.data),G.hora].filter(Boolean).join("  •  ")],["Cliente / unidade / setor",G.setor||""],["Inspetor / autorização",G.insp||""],["APR / PT / bloqueio",G.apr||""],["Equipamentos vistoriados",cur.eq.map((e,i)=>nomeEq(e,i)+(subEq(e)?" ("+subEq(e)+")":"")).join("; ")]],columnStyles:{0:{cellWidth:62,fontStyle:"bold",fillColor:[243,243,243]}}});
 
  sec("Resultado geral (compilado de todos os equipamentos)");novaPag(36);
  const col=rgbNota(c.idx);d.setDrawColor(20,20,20);d.setLineWidth(.5);d.roundedRect(M,y,CW,33,2,2,"S");
@@ -492,13 +497,13 @@ async function gerarPDF(){
  d.text(`Bom ${pct(c.B,c.qn)}% (${c.B})     Regular ${pct(c.R,c.qn)}% (${c.R})     Ruim ${pct(c.M,c.qn)}% (${c.M})`,x0,y+24);
  d.text(`Com desvio (NC+I) ${pct(c.dsv,c.aval)}% (${c.dsv})     Conformes ${pct(c.C,c.aval)}% (${c.C})     NA ${c.NA}     Pendentes ${c.pend}`,x0,y+29);
  y+=38;
- tab({head:[["Equipamento","Respostas","Nota","Bom","Regular","Ruim","NC","I"]],body:cur.eq.map((e,i)=>{const k=contEq(e);return[nomeEq(e,i)+(e.tag&&e.equip?" – "+e.equip:""),`${N-k.pend}/${N}`,k.idx==null?"-":k.idx.toFixed(1),k.B,k.R,k.M,k.NC,k.I]}),
+ tab({head:[["Equipamento","Respostas","Nota","Bom","Regular","Ruim","NC","I"]],body:cur.eq.map((e,i)=>{const k=contEq(e);return[nomeEq(e,i)+(subEq(e)?" – "+subEq(e):""),`${N-k.pend}/${N}`,k.idx==null?"-":k.idx.toFixed(1),k.B,k.R,k.M,k.NC,k.I]}),
   columnStyles:{1:{cellWidth:18,halign:"center"},2:{cellWidth:14,halign:"center",fontStyle:"bold"},3:{cellWidth:13,halign:"center"},4:{cellWidth:15,halign:"center"},5:{cellWidth:13,halign:"center"},6:{cellWidth:10,halign:"center"},7:{cellWidth:10,halign:"center"}},
   didParseCell:h=>{if(h.section==="body"&&h.column.index===2)h.cell.styles.textColor=rgbNota(contEq(cur.eq[h.row.index]).idx)}});
 
  for(let i=0;i<cur.eq.length;i++){const e=cur.eq[i],k=contEq(e);
-  d.addPage();y=24;sec(`Equipamento ${i+1} de ${cur.eq.length}: ${nomeEq(e,i)}${e.tag&&e.equip?" – "+e.equip:""}`,16,[20,20,20],[255,194,47]);
-  tab({body:[["TAG / equipamento",[e.tag,e.equip].filter(Boolean).join(" / ")],["Produto / condição operacional",e.prod||""],["Classificação de área / referência",e.area||""],["Resultado do equipamento",`Nota ${k.idx==null?"-":k.idx.toFixed(1)} (${classif(k.idx)[0]}) • Bom ${k.B} • Regular ${k.R} • Ruim ${k.M} • NC ${k.NC} • I ${k.I} • NA ${k.NA} • pendentes ${k.pend}`]],columnStyles:{0:{cellWidth:62,fontStyle:"bold",fillColor:[243,243,243]}}});
+  d.addPage();y=24;sec(`Equipamento ${i+1} de ${cur.eq.length}: ${nomeEq(e,i)}${subEq(e)?" – "+subEq(e):""}`,16,[20,20,20],[255,194,47]);
+  tab({body:[["Nome / local",e.nome||""],["TAG / equipamento",[e.tag,e.equip].filter(Boolean).join(" / ")],["Produto / condição operacional",e.prod||""],["Classificação de área / referência",e.area||""],["Resultado do equipamento",`Nota ${k.idx==null?"-":k.idx.toFixed(1)} (${classif(k.idx)[0]}) • Bom ${k.B} • Regular ${k.R} • Ruim ${k.M} • NC ${k.NC} • I ${k.I} • NA ${k.NA} • pendentes ${k.pend}`]],columnStyles:{0:{cellWidth:62,fontStyle:"bold",fillColor:[243,243,243]}}});
   if(e.foto){novaPag(60);await caixa(e.foto,M,y,80,55);d.setFontSize(8);d.setTextColor(89,89,89);d.text(["Vista geral do equipamento",nomeGeral(e,i)],M+84,y+5);y+=59}
   tab({head:[["Nº","Requisito","Status","Condição / nota","Evidência / observação","Fotos"]],
    body:REQ.map(r=>{const x=e.itens[r.n]||{};return[r.n,r.t,x.s||"PENDENTE",x.s==="NA"?"-":x.cd?`${CD[x.cd].l} • ${x.nota??CD[x.cd].def}`:"-",x.ev||"",x.f?.length||""]}),
@@ -579,7 +584,7 @@ $("#bRel").onclick=async()=>{if(!codigo()){toast("Digite e salve o código da eq
    return`<div class="ri"><div class="nt" style="color:${isNaN(v)?"#8C8C8C":corNota(v)}">${esc(s.nota||"–")}</div><div class="tx"><b>${esc(s.num?"Vistoria "+s.num:p.pasta)}</b> • ${esc(s.data||"")}<small>${esc(s.equip||"")}: ${esc(s.tag||"")}</small><small>${esc(s.classe||"")}${s.concl?" • "+esc(s.concl):""} • Bom ${esc(s.bom||"-")} • Regular ${esc(s.reg||"-")} • Ruim ${esc(s.ruim||"-")} • Desvio ${esc(s.desvio||"-")} • ${p.fotos} foto(s)</small></div>${/^https:\/\//.test(p.pdfUrl||"")?`<a href="${esc(p.pdfUrl)}" target="_blank" rel="noopener">PDF</a>`:""}</div>`}).join(""):'<p class="hint">Nenhuma vistoria enviada ainda.</p>')}
  catch(e){$("#relL").innerHTML=`<p class="warn">Não foi possível carregar: ${esc(/inválido/i.test(e.message)?"código da equipe incorreto.":e.message)}</p>`}};
 
-abrir().then(async()=>{try{await navigator.storage?.persist?.()}catch(_){}vai("home")});
+abrir().then(async()=>{try{await navigator.storage?.persist?.()}catch(_){}try{history.replaceState({k:"home"},"","#home")}catch(_){}vai("home",true)});
 }
 </script>
 </body>
